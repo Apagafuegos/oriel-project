@@ -275,6 +275,35 @@ The plaintext inside an item's `CipherEnvelope` is one JSON object with snake_ca
   - `webauthn_create` returns a ready-to-persist `Passkey` model (`credential_id`, `private_key` PKCS#8 DER, and `user_handle` encoded as unpadded base64url; `private_key` wrapped in `SecretString`) alongside `public_key_spki` (DER SPKI for `getPublicKey()`) and `public_key_algorithm` (`-7` or `-8`).
   - Intermediate PKCS#8 DER buffers and signing keys are zeroized on drop; `WebAuthnError` never quotes private keys or raw secrets.
 
+### 9. Bitwarden JSON & CSV Importers (`pk-domain::import`)
+- **Unencrypted Bitwarden JSON (`import_bitwarden_json`):**
+  - Parses standard Bitwarden vault export JSON (`folders`, `items`, `encrypted: false`) into `BitwardenImportResult { folders: Vec<ImportedFolder>, items: Vec<VaultItem>, warnings: Vec<ImportWarning> }`.
+  - Maps all Bitwarden item types: `1` (`Login`, including `uris` with match rules `0..=5`, `totp`, `fido2Credentials` → `Passkey`, and `passwordHistory`), `2` (`SecureNote`), `3` (`PaymentCard`), `4` (`Identity`), and `5` (`SshKey`, inferring `SshKeyAlgorithm` from public key prefix `ssh-ed25519`/`ecdsa-sha2-*`/`ssh-rsa`).
+  - Maps `fields` (`0`→`Text`, `1`→`Hidden`, `2`→`Boolean`, `3`→`Linked`), `favorite`, `reprompt` (`!= 0`), `folderId`, `creationDate`/`revisionDate`/`deletedDate` (ISO-8601 → `UnixMillis`), and reports unsupported/unknown item types, field types, or unparseable timestamps as structured `ImportWarning`s rather than silently dropping data.
+  - Rejects `encrypted: true` with `ImportError::EncryptedExportRequiresPassword` (caller must use `import_bitwarden_encrypted_json`).
+- **Password-Encrypted Bitwarden JSON (`import_bitwarden_encrypted_json`):**
+  - Supports Bitwarden's password-protected JSON export (`encrypted: true`, `passwordProtected: true`, `kdfType` `0` = PBKDF2-SHA256 / `1` = Argon2id, `kdfIterations`, `kdfMemory`, `kdfParallelism`, `salt`, `encKeyValidation_MAC`, `data` in Bitwarden EncString `2.<iv_b64>|<ct_b64>|<mac_b64>` AES-256-CBC + HMAC-SHA256 format, with HKDF-SHA256 stretch into 32-byte `enc_key` + 32-byte `mac_key`).
+  - Verifies HMAC-SHA256 in constant time (`subtle::ConstantTimeEq`) BEFORE AES-256-CBC decryption (Encrypt-then-MAC), enforces DoS caps on KDF parameters, zeroizes derived keys and decrypted JSON plaintext (`SecretVec`), and delegates the decrypted JSON to `import_bitwarden_json`.
+  - Account-restricted encrypted exports (`encrypted: true`, `passwordProtected: false`) return `ImportError::AccountRestrictedExportUnsupported`.
+- **Bitwarden CSV (`import_bitwarden_csv`):**
+  - Pure-Rust RFC 4180 CSV parser (handles quoted fields, `""` escapes, multiline quoted notes, `\r\n` and `\n`) reading Bitwarden's standard columns (`folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp`), mapping `login` and `note` rows, splitting multi-line `login_uri` and `name: value` `fields` lines, deduplicating folders, and reporting unknown row types or malformed rows as `ImportWarning`s.
+
+### 10. HMAC Domain Index & Agent Capability Primitives (`pk-domain::agent`)
+- **HMAC Domain Index (`hmac_domain_index`):**
+  - Pure function `hmac_domain_index(key: &pk_crypto::DomainIndexKey, host_or_url: &str) -> Option<[u8; 32]>`: extracts the canonical registrable domain (eTLD+1) via `crate::uri::registrable_domain` (or exact host for `localhost`), computes `HMAC-SHA256(key, "pk-domain-index-v1:" || canonical_domain)`, and returns `None` for unindexable inputs. Enables O(1) SQLCipher lookup on mobile AutoFill without decrypting the vault.
+- **Opaque Secret Handle (`SecretHandle`):**
+  - Canonical format `pk_ref:<ulid>` where `<ulid>` is a 26-character Crockford Base32 ULID (`0-9A-HJKMNP-TV-Z`, first char `0-7`). Validated on parse (`SecretHandle::parse`), mintable via `SecretHandle::generate(unix_ms)` using OS CSPRNG for the 80-bit random suffix.
+- **Hybrid-Signed Agent Capability Grant (`AgentGrant`, `SignedAgentGrant`, `verify_agent_grant`):**
+  - `AgentGrant` fields: `grant_id: String` (unique replay/use-counter key — NEVER key on signature bytes because hybrid ML-DSA-65 signing is hedged!), `principal_id: String`, `item_ids: Vec<String>`, `tags: Vec<String>`, `allowed_hosts: Vec<String>`, `allowed_ops: Vec<AgentOp>` (`HttpProxy`, `BlindExec`, `BrowserFill`, `GenerateSecret`), `issued_at_unix: u64`, `expires_at_unix: u64`, `max_uses: Option<u32>`, `require_user_presence: bool`.
+  - Signed with `pk_crypto::HybridSigningKey` over deterministic CBOR (`minicbor`) with fixed domain context `"pk-agent-grant-v1"`.
+  - `verify_agent_grant(signed, principal_key, now_unix, request, prior_uses) -> Result<&AgentGrant, PolicyError>`:
+    1. Verifies hybrid Ed25519 + ML-DSA-65 signature (`PolicyError::InvalidSignature`).
+    2. Checks `now_unix < grant.expires_at_unix` (`PolicyError::GrantExpired`) and `now_unix >= grant.issued_at_unix` (`PolicyError::GrantNotYetValid`).
+    3. Checks `max_uses` against `prior_uses` (keyed by caller on `grant.grant_id`, returning `PolicyError::MaxUsesExceeded`).
+    4. Checks requested `AgentOp` is in `grant.allowed_ops` (`PolicyError::OperationNotAllowed`).
+    5. Checks requested `item_id` (or tag) is in scope (`PolicyError::ItemNotAllowed`).
+    6. Checks requested `target_host` matches `grant.allowed_hosts` (exact normalized host or `*.domain` wildcard on a label boundary, rejecting public-suffix wildcards; returns `PolicyError::DomainNotAllowed`).
+
 ## Risks / Trade-offs
 
 - **Post-Quantum Limits of Classical OPAQUE OPRF:** RFC 9807 OPAQUE uses a classical Ristretto255 OPRF (`Z = H'(password)^(r·k)`). A cryptographically relevant quantum computer (CRQC) holding a recorded **inner** OPAQUE login transcript `(M, Z, env_u)` can use Shor's algorithm to recover the server's per-user OPRF key `k = dlog_M(Z)` and then mount an offline password-guessing attack against `env_u` (and, if the password is recovered, derive `export_key` and unwrap `UserKey`) at Argon2id cost per guess. The parallel ephemeral `ML-KEM-768` combiner protects the negotiated `combined_session_key` against harvest-now-decrypt-later breaking of OPAQUE's classical 3DH key exchange, **not** the classical OPRF transcript itself. Outer hybrid PQ TLS (`X25519MLKEM768` + TLS 1.3) prevents passive wire eavesdroppers from recording the inner OPAQUE transcript, though it cannot protect against a compromised TLS-terminating proxy or compromised server (which already holds `k` and `env_u` classically). End-to-end post-quantum security holds for symmetric vault ciphertexts (256-bit XChaCha20-Poly1305), X-Wing KEM envelopes, Ed25519+ML-DSA-65 signatures, and PQ-TLS-wrapped session keys; migrating authentication to a standardized PQ-OPRF/PQ-PAKE is deferred until NIST/CFRG standardization matures.
