@@ -8,5 +8,5 @@ All tasks are `[MASTER-ONLY]`, because they are the boundary between vault keys 
 - [x] 1.4 Bind passkey creation, listing and assertion on encrypted items. Verify: `cargo test -p pk-wasm && npm --prefix bindings/wasm test`, with signatures checked by an independent verifier.
 - [x] 1.5 Bind the bridge handshake, identity custody and message encoding. Verify: `cargo test -p pk-wasm`, against the responder of `pk-ipc-proto`.
 - [x] 1.6 Build, test and size-check the npm package `@pk/core-wasm` in `bindings/wasm`. Verify: `npm --prefix bindings/wasm run build && npm --prefix bindings/wasm test && npm --prefix bindings/wasm run size`, and the same in CI.
-- [ ] 1.7 Release `pk-core` v0.1.1 with the package and `SHA256SUMS`. Verify: the checksum of the downloaded file.
-- [ ] 1.8 Update `docs/contracts.md` in `pk-extension` with the final names and types. Verify: the table names the release.
+- [x] 1.7 Release `pk-core` v0.1.1 with the package and `SHA256SUMS`. Verify: the checksum of the downloaded file.
+- [x] 1.8 Update `docs/contracts.md` in `pk-extension` with the final names and types. Verify: the table names the release.
