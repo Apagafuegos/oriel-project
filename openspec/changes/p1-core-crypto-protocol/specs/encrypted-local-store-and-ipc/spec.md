@@ -23,6 +23,13 @@ Define the shared native encrypted SQLCipher local store, delta-sync state machi
 - **WHEN** two offline devices edit the same login item and both subsequently sync with `pk-server`
 - **THEN** the second device detects `server_revision > base_revision`, saves a clearly labeled conflict copy containing its local edits, and surfaces the conflict flag to the client UI
 
+### Requirement: Same-Item Rollback Detection
+Every encrypted item payload SHALL carry an `item_version` that the client increments on each edit. `pk-store` SHALL record the highest `(server_revision, item_version)` it has accepted per item and MUST NOT silently replace an item with an older version. A device with no earlier state for an item cannot detect a rollback, and clients MUST NOT claim otherwise.
+
+#### Scenario: Server replays an older ciphertext
+- **WHEN** a sync response delivers a validly encrypted item whose decrypted `item_version` is lower than the highest version `pk-store` has accepted for that item
+- **THEN** `pk-store` keeps the newer local item, returns a typed `RollbackDetected` result, and records the event in the audit log
+
 ### Requirement: Append-Only Tamper-Evident Local Audit Log
 `pk-store` SHALL maintain an append-only local audit log (recording unlock events, export/import events, SSH agent signatures, and agent blind-secret executions) chained with SHA-512 hash links (`entry_hash = SHA512(prev_hash || canonical_entry)`) and NEVER storing plaintext secrets.
 

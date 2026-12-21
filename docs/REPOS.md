@@ -31,7 +31,7 @@ Password Keeper (`pk`) strictly avoids a monorepo. Every independently releasabl
   - Hybrid PQ Signatures: `ml-dsa` (**ML-DSA-65** FIPS 204) + `ed25519-dalek` dual-signature construction.
   - Password-Authenticated Key Exchange: `opaque-ke` (RFC 9807) wrapped with hybrid **ML-KEM-768** key agreement (`HKDF-SHA-512` combiner) for harvest-now-decrypt-later protection.
   - Password KDF: `argon2` (**Argon2id**, default `m=64 MiB, t=3, p=4`; hard cap `<= 48 MiB` for constrained extension fallback or biometric-wrapped session blob).
-  - Symmetric AEAD: `chacha20poly1305` (**XChaCha20-Poly1305**, 192-bit random nonces, AAD binding item UUID + version + tenant + field path).
+  - Symmetric AEAD: `chacha20poly1305` (**XChaCha20-Poly1305**, 192-bit random nonces, AAD binding envelope header + tenant + item UUID + field path).
   - Key Derivation & MAC: `hkdf` + `sha2` (SHA-512), `hmac` (for `hmac_domain_index` and password reuse grouping).
   - Memory Hygiene: `zeroize`, `secrecy`, OS `mlock`/`VirtualLock` key arena (`pk-core` native builds), opaque `SessionHandle(u32)` across WASM/UniFFI boundaries so raw key bytes never cross FFI/JS.
 - **Domain (`pk-domain`):**

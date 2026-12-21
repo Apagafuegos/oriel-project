@@ -4,18 +4,18 @@
 
 ## 1. Workspace Scaffold & CI Foundations
 
-- [ ] 1.1 [MASTER-ONLY] Initialize `pk-core` repository, Cargo workspace (`pk-crypto`, `pk-domain`, `pk-store`, `pk-ipc-proto`, `pk-wasm`, `pk-uniffi`), pinned `rust-toolchain.toml`, `deny.toml` (`cargo-deny` + `cargo-audit`), and GitHub Actions CI matrix. Verify: `cargo check --workspace && cargo clippy --workspace -- -D warnings`.
+- [x] 1.1 [MASTER-ONLY] Initialize `pk-core` repository, Cargo workspace (`pk-crypto`, `pk-domain`, `pk-store`, `pk-ipc-proto`, `pk-wasm`, `pk-uniffi`), pinned `rust-toolchain.toml`, `deny.toml` (`cargo-deny` + `cargo-audit`), and GitHub Actions CI matrix. Verify: `cargo check --workspace && cargo clippy --workspace -- -D warnings`.
 
 ## 2. Post-Quantum Zero-Knowledge Crypto (`pk-crypto`)
 
-- [ ] 2.1 [MASTER-ONLY] Implement key types, `ZeroizeOnDrop` wrappers, native `mlock`/`VirtualLock` key arena, and `CipherEnvelope` (XChaCha20-Poly1305 with canonical CBOR AAD) in `crates/pk-crypto`. Verify: `cargo test -p pk-crypto`.
+- [x] 2.1 [MASTER-ONLY] Implement key types, `ZeroizeOnDrop` wrappers, native `mlock`/`VirtualLock` key arena, and `CipherEnvelope` (XChaCha20-Poly1305, separate `dek_nonce`/`payload_nonce`, `envelope_version`/`cipher_suite_id`/`kdf_id` header, dual domain-separated canonical CBOR AADs) in `crates/pk-crypto`. Verify: `cargo test -p pk-crypto`.
 - [ ] 2.2 [MASTER-ONLY] Implement hybrid X-Wing (`X25519 + ML-KEM-768`) KEM wrapper and dual `Ed25519 + ML-DSA-65` hybrid signature API with NIST FIPS 203/204 KAT vectors. Verify: `cargo test -p pk-crypto -- hybrid`.
-- [ ] 2.3 [MASTER-ONLY] Implement hybrid `OPAQUE + ML-KEM-768` registration/login state machines, Argon2id KDF profiles (64 MiB default, `<= 48 MiB` constrained), HKDF subkey derivation, and `SessionBlob` sealing/unsealing. Verify: `cargo test -p pk-crypto -- opaque`.
+- [ ] 2.3 [MASTER-ONLY] Implement hybrid `OPAQUE + ML-KEM-768` registration/login state machines (transcript-bound HKDF-SHA-512 combiner + mutual key confirmation + fake records for unknown accounts), Argon2id KDF profiles with hardcoded minimum-floor enforcement, dual `UserKey` wraps (Account Wrap + Device-Local Unlock Record), HKDF subkey derivation, and `SessionBlob` sealing/unsealing. Verify: `cargo test -p pk-crypto -- opaque`.
 - [ ] 2.4 [DELEGATE: pi-deepseek] Add comprehensive property-based and negative tamper tests (AAD mismatch, truncated nonce, corrupted ML-KEM ciphertext, partial hybrid signature forgery, zeroize drop assertions) in `crates/pk-crypto/tests/`. Verify: `cargo test -p pk-crypto && cargo clippy -p pk-crypto -- -D warnings`.
 
 ## 3. Vault Domain, Matching, WebAuthn & Importer (`pk-domain`)
 
-- [ ] 3.1 [DELEGATE: pi-deepseek] Define versioned Bitwarden-parity vault domain structs (`Login`, `ApiKey`, `PaymentCard`, `Identity`, `SecureNote`, `SshKey`, `CustomField`, `Attachment`, `Folder`, `Collection`, `Send`, `ItemSummary`) with unknown-field preservation and round-trip serde tests. Verify: `cargo test -p pk-domain -- models`.
+- [ ] 3.1 [DELEGATE: pi-deepseek] Define versioned Bitwarden-parity vault domain structs (all items carrying a client-incremented `item_version`; `Login`, `ApiKey`, `PaymentCard`, `Identity`, `SecureNote`, `SshKey`, `CustomField`, `Attachment`, `Folder`, `Collection`, `Send`, `ItemSummary`) with unknown-field preservation and round-trip serde tests. Verify: `cargo test -p pk-domain -- models`.
 - [ ] 3.2 [DELEGATE: pi-deepseek] Implement bundled PSL `registrable_domain` (with debug-only `pk.test` test override hook), `match_uris` (all 6 Bitwarden rules + `androidapp://` + equivalent domains + scheme-downgrade/exact-host flags), and ReDoS-safe regex tests. Verify: `cargo test -p pk-domain -- uri`.
 - [ ] 3.3 [DELEGATE: pi-deepseek] Implement RFC 6238 TOTP/HOTP, CSPRNG password & EFF diceware passphrase generator (supporting `passwordrules`), and `zxcvbn`-grade strength analyzer with unit tests. Verify: `cargo test -p pk-domain -- generator totp strength`.
 - [ ] 3.4 [MASTER-ONLY] Implement synced WebAuthn passkey authenticator (`webauthn_create`, `webauthn_get`, `ES256`/`EdDSA`, PSL `rpId` checks, CBOR `authenticatorData` with `UP|BE|BS` + explicit `user_verified: bool` controlling `UV`, `signCount = 0`). Verify: `cargo test -p pk-domain -- webauthn`.
@@ -25,7 +25,7 @@
 ## 4. Encrypted Local Store & IPC Protocol (`pk-store`, `pk-ipc-proto`)
 
 - [ ] 4.1 [MASTER-ONLY] Implement `pk-store` SQLCipher connection lifecycle (`HKDF("pk-local-db")` key derivation, lock/zeroize), schema migrations, item CRUD, and `domain_hmac` indexed lookup (`find_items_by_etld1`). Verify: `cargo test -p pk-store`.
-- [ ] 4.2 [DELEGATE: pi-deepseek] Implement `pk-store` deterministic delta-sync state machine (conflict copy preservation on `server_revision > base_revision`) and SHA-512 hash-chained append-only audit log with tamper-detection tests. Verify: `cargo test -p pk-store -- sync audit`.
+- [ ] 4.2 [DELEGATE: pi-deepseek] Implement `pk-store` deterministic delta-sync state machine (conflict copy preservation on `server_revision > base_revision`, `RollbackDetected` when `item_version` goes backwards) and SHA-512 hash-chained append-only audit log with tamper-detection tests. Verify: `cargo test -p pk-store -- sync audit`.
 - [ ] 4.3 [MASTER-ONLY] Implement `pk-ipc-proto` versioned `postcard` envelopes (`bridge/hello`, `unlock/request`, `lock/broadcast`, `fill/open`, canonical `agent/fill` with `filled_field_kinds`, `vault/changed`) and end-to-end Noise-XX hybrid (`X25519 + ML-KEM-768`) handshake with 5-word pairing fingerprint derivation (usable on native and WASM). Verify: `cargo test -p pk-ipc-proto`.
 
 ## 5. Cross-Platform Bindings (`pk-wasm`, `pk-uniffi`)
