@@ -1,0 +1,53 @@
+schema: spec-driven
+
+context: |
+  Password Keeper (`pk`) is a self-hosted, zero-knowledge, post-quantum replacement
+  for Bitwarden (full feature parity + improvements; custom protocol, not Bitwarden wire-compatible).
+  This repository (`password-keeper-project`) is the central OpenSpec planning, architecture,
+  and governance hub. Implementations live in separate repositories (strictly NO monorepo):
+    - pk-core (Rust: PQ crypto, domain models, URI/PSL matching, WebAuthn, pk-store SQLCipher, WASM, UniFFI)
+    - pk-server (Rust Axum: self-hosted single-binary + Docker, SQLite/Postgres, delta sync, WebSocket, proxies, agent scaffolding)
+    - pk-design (W3C DTCG tokens, Style Dictionary outputs, Lucide icons, 13-language autofill lexicon, i18n copy)
+    - pk-extension (WXT + strict TS + SolidJS + vanilla TS content script + pk-core-wasm; Chromium, Firefox, Safari MV3)
+    - pk-desktop (Rust + pinned GPUI + pk-ui wrapper + gpui-component + pk-nm-host + SSH agent + Quick Launcher)
+    - pk-mobile-android (Kotlin + Jetpack Compose + UniFFI pk-core-android + AutofillService + CredentialProviderService)
+    - pk-apple (Swift + SwiftUI + PkCore.xcframework; iOS app, iOS/macOS Credential Provider, Safari Web Extension wrapper)
+    - pk-agent (Rust CLI + rmcp MCP server: zero-exposure blind secret handles, blind HTTP proxy, blind exec, blind browser fill)
+
+  Multi-agent workflow ownership:
+    - Backend Master: antigravity/gemini-4-neon (owns pk-core, pk-server, pk-agent core)
+      -> delegates bounded implementation to pi/fireworks/accounts/fireworks/routers/deepseek-flash-latest
+    - Frontend Master: claudeAgent/claude-opus-5-5 (owns pk-design, pk-extension, pk-desktop, pk-mobile-android, pk-apple, agent browser fill bridge)
+      -> delegates bounded implementation to acpRegistry_mistral_vibe/deepseek-v4-1-flash-1017 and pi/fireworks/accounts/fireworks/routers/deepseek-flash-latest
+
+  Security invariants across all repos:
+    - Zero-knowledge server: master password, raw user key, and plaintext vault data never touch the server.
+    - Hybrid Post-Quantum cryptography everywhere: X-Wing (X25519 + ML-KEM-768), ML-DSA-65 + Ed25519, OPAQUE + ML-KEM-768, Argon2id, XChaCha20-Poly1305.
+    - Browser autofill requires explicit user gesture (no autofill-on-page-load by default) and targets (tabId, frameId, documentId) with origin re-verification.
+    - AI agents NEVER see plaintext secrets; all agent operations use opaque handles (`pk_ref:*`) and blind execution proxies.
+
+rules:
+  proposal:
+    - State the target repository explicitly (no monorepo).
+    - State the owning Master (Backend Master or Frontend Master) and priority phase.
+    - Explicitly list what is out of scope or deferred to later phases.
+  specs:
+    - Use RFC 2119 keywords (SHALL, MUST, SHOULD, MAY) in requirement statements.
+    - Include concrete GIVEN/WHEN/THEN or WHEN/THEN scenarios covering security boundaries, error paths, and measurable performance/accuracy gates.
+  design:
+    - Document exact pinned crate/package stack choices, cross-repo contracts, and threat model boundaries.
+    - Include concrete schemas or interface signatures for cross-boundary protocols.
+  tasks:
+    - Break tasks into bounded DeepSeek-ready units (<= 300 LOC, <= 5 files per task) with explicit verification commands.
+    - Tag security-critical tasks as [MASTER-ONLY] so Masters implement them directly rather than delegating to DeepSeek.
+
+operations:
+  apply:
+    guidance:
+      - ALWAYS include the explicit directive "Don't overthink too much." at the top of every prompt delegated to DeepSeek models.
+      - Give DeepSeek implementers an explicit file allowlist, exact function/type signatures, reference patterns, and runnable verification commands.
+      - Masters MUST implement all cryptographic primitives, auth handshakes, origin/clickjacking/visibility security gates, keystore/biometric wrapping, and blind-proxy redaction boundaries directly.
+      - Never mark a task complete without running and verifying the specified test/lint/typecheck commands.
+  archive:
+    guidance:
+      - Confirm all tasks in tasks.md are checked off and cross-repo contract versions are tagged before archiving.

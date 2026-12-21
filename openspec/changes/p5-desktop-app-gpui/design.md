@@ -1,0 +1,157 @@
+# Design
+
+## Context
+
+`pk-desktop` is the Priority-5 repository. It links `pk-core` natively, so it has no foreign-function boundary, and it is the only client that brokers trust for others: browsers, SSH clients and, in Phase 7, agents.
+
+```text
+pk-desktop/                      # Cargo workspace, edition 2024
+├── crates/
+│   ├── pk-ui/                   # the ONLY crate importing gpui / gpui-component
+│   ├── pk-app/                  # binary: views, view models, app wiring
+│   ├── pk-services/             # Tokio side: vault, sync, search, health, import (no UI types)
+│   ├── pk-platform/             # keyring, biometrics, clipboard, hotkey, capture, session events
+│   ├── pk-bridge/               # local endpoint, pairing, unlock, launcher and agent messages
+│   ├── pk-ssh/                  # SSH agent
+│   └── pk-nm-host/              # tiny relay binary: std + endpoint client only
+├── packaging/{linux,macos,windows}/
+└── tests/{ui,platform,perf}/
+```
+
+## Goals / Non-Goals
+
+**Goals:**
+- One process that is quick enough to stay out of the way and strict enough to be the approval authority.
+- GPUI churn contained in one crate.
+- Platform guarantees described as they are, including where Linux is weaker.
+
+**Non-Goals:**
+- Protection from an attacker with root, or with code execution in the user's session who can patch the application.
+- Auto-type into arbitrary windows.
+- Feature parity with every Bitwarden organization screen.
+
+## Decisions
+
+### 1. Pinned stack
+
+| Crate | Pin (`=` in Cargo.toml) | Use |
+|---|---|---|
+| `gpui` | `=0.3.0` | UI framework, pre-1.0 |
+| `gpui-component` | `=1.0.0` | Inputs, lists, dialogs, menus |
+| `tokio` | `1.x` | Service runtime |
+| `nucleo` | `0.5` | Fuzzy matching on worker threads |
+| `oo7`, `zbus_polkit`, `ashpd` | exact | Linux Secret Service, polkit, portals |
+| `security-framework`, `objc2-local-authentication` | exact | macOS Keychain and Touch ID |
+| `windows` | exact | Windows Hello, capture affinity, named pipes |
+| `global-hotkey`, `arboard` | exact | Hotkey, clipboard |
+| `ssh-agent-lib`, `ssh-key` | exact | SSH agent |
+
+`gpui-component` 1.0.0 itself requires `gpui =0.3.0`, so the two always move together. Task 1.2 confirms that the lockfile holds a single `gpui` and that the pair runs on all three OSes; any change of pins is recorded in this table.
+
+**Rule:** `pk-ui` re-exports a small vocabulary (`Button`, `TextField`, `SecretField`, `VirtualList`, `SplitPane`, `Dialog`, `Theme`, `Keymap`). It also re-exports the few GPUI traits views must implement (`Render`, `Context`, `Window`). `cargo deny` bans `gpui*` as a direct dependency of every other crate, including `pk-app`.
+
+### 2. Runtime bridge
+
+GPUI owns the main thread; services live on a dedicated multi-thread Tokio runtime. `ServiceHandle` belongs to `pk-services` and is UI-free; the adapter that turns its futures into view updates lives in `pk-ui`.
+
+```rust
+pub struct ServiceHandle { tx: tokio::sync::mpsc::Sender<Command>, events: async_broadcast::Receiver<Event> }
+impl ServiceHandle {
+    /// Dropping the returned future cancels delivery, not work already committed.
+    pub fn call<Q: Request>(&self, req: Q) -> impl Future<Output = Result<Q::Reply, ServiceError>> + Send + 'static;
+}
+```
+
+- Services never see UI types. Views hold view models fed by `Event`.
+- Every request carries a generation number, so late search or sync results are dropped.
+- Secrets cross as `Zeroizing` values with a short-lived owner and are never stored in view models. Text shown on screen necessarily passes through GPUI's text layout, whose caches cannot be erased. Re-concealing drops references, and this residual exposure is documented.
+
+### 3. Vault data flow
+
+At unlock, summaries (no secrets) are decrypted in chunks into an `Arc<[ItemSummary]>` and a `nucleo` index. Details are decrypted on selection, and secret fields on reveal or copy. `uniform_list` rows have a fixed height and take pre-shaped strings to stay within 8.3 ms per frame.
+
+### 4. Biometric unlock per platform
+
+| | Protects the wrapped secret with | On enrollment change | Honest limit |
+|---|---|---|---|
+| macOS | Data-protection Keychain, `WhenPasscodeSetThisDeviceOnly` + `biometryCurrentSet` | Item becomes unreadable | Needs a signed, entitled build; development builds have no biometrics |
+| Windows | `KeyCredentialManager` signs a fixed random challenge; HKDF of the signature is the wrapping key | Unwrap fails | Relies on the signature being deterministic (RSA PKCS#1 v1.5); checked at enrollment by signing twice |
+| Linux | Secret Service item + polkit check in our process | Not detectable | polkit authorizes, it does not encrypt: a process of the same user can read an unlocked keyring. An optional PIN adds an Argon2id layer |
+
+A `LAContext` boolean or a polkit "yes" alone never unlocks: the secret must come from the protected store. The wrapped secret is a `pk-core` session blob, not the master password.
+
+```rust
+#[async_trait] pub trait BiometricVault: Send + Sync {
+    fn availability(&self) -> Availability;            // Available | Unavailable(Reason)
+    async fn enroll(&self, account: AccountId, blob: SessionBlob) -> Result<(), BioError>;
+    async fn unlock(&self, account: AccountId, reason: &str) -> Result<SessionBlob, BioError>;
+    async fn remove(&self, account: AccountId) -> Result<(), BioError>;
+}
+```
+
+### 5. Process hardening
+
+Before loading any secret: Linux `prctl(PR_SET_DUMPABLE, 0)` and `RLIMIT_CORE = 0`; macOS `RLIMIT_CORE = 0`, hardened runtime without the get-task-allow entitlement; Windows excludes key pages from error reports and sets process mitigation policies. Keys sit in the `pk-core` locked arena. The panic hook prints type and location only.
+
+### 6. Clipboard and capture
+
+- `arboard` with history exclusion: Linux `x-kde-passwordManagerHint`, macOS concealed and transient types, Windows exclusion formats. The clear task compares a keyed hash of the content rather than keeping the secret.
+- On Wayland the clipboard may be unreadable without focus. The app then relies on selection ownership: still the owner means clear, otherwise leave.
+- Capture: Windows `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)`; macOS `NSWindow.sharingType = .none`, which newer ScreenCaptureKit-based capture may ignore, so it is presented as best effort; Linux has no equivalent.
+
+### 7. Quick Launcher
+
+The launcher window is created hidden after unlock and kept warm. Showing it resets state and requests focus. `global-hotkey` serves Windows, macOS and X11; Wayland uses the GlobalShortcuts portal through `ashpd`. A single-instance command (`pk-desktop --launcher`) covers other desktops. Wayland compositors may refuse to place or raise a window, so centering is requested, not assumed.
+
+### 8. Browser bridge
+
+```text
+extension ══ Noise-XX + X-Wing, end to end ══════════════════ pk-desktop
+    └─ native messaging (JSON, base64 frames) ─ pk-nm-host ─ local endpoint ─┘   (host sees ciphertext only)
+```
+
+- **The host is a relay, not a Noise endpoint.** This depends on CR-3 in `p4-browser-extension` design.md section 12. If the Backend Master refuses CR-3, unlock-with-desktop is deferred here too.
+- Endpoint: Unix socket in `$XDG_RUNTIME_DIR/pk/` (directory `0700`, socket `0600`) with peer-credential checks; the App Group container on macOS; a named pipe with a current-user DACL, first-instance flag and remote clients rejected on Windows.
+- Messages, from `pk-ipc-proto`: `bridge/hello`, `unlock/request`, `lock/broadcast`, `vault/changed`, `agent/fill`, plus `fill/open` (CR-5).
+- Same-user malware can start the host itself. Pairing with pinned identities is what stops it from acting as the browser; it cannot stop it from reading that user's browser profile.
+
+Registration paths cover Chrome, Chromium, Edge, Brave, Vivaldi and Firefox per OS, written atomically, with a manifest naming only the published extension identifiers.
+
+### 9. SSH agent
+
+- `ssh-agent-lib` session per connection. The Unix socket has the same protections as the bridge; Windows uses the `openssh-ssh-agent` pipe.
+- Process identity comes from peer credentials (`SO_PEERCRED`, `LOCAL_PEERPID`, `GetNamedPipeClientProcessId`) and is captured at connect time. It is **advisory**: process names can be faked and identifiers reused, and the prompt says "reported by the system".
+- Destination comes from the `session-bind@openssh.com` extension: the agent verifies the host-key signature over the session identifier, then looks up `known_hosts`. That is what permits remembered approvals.
+- Multiple hops in the bind chain, or `is_forwarding`, mark a request as remote.
+
+### 10. Vault Health and import
+
+Reuse detection groups by an HMAC under the `pk-reuse-index` key, never by plaintext. Breach checks use `/api/v1/breach/range/{prefix5}`. The 2fa.directory dataset is bundled at release and refreshed as one whole file through the release channel.
+
+Import parses in `pk-domain`, builds encrypted envelopes in memory and commits in one `pk-store` transaction. Duplicate detection compares the normalized address, username and secret HMAC.
+
+### 11. Agent Access screens
+
+The queue is modal to the application, one request at a time, in arrival order. Buttons arm after 500 ms, deny has focus, and agent-supplied text is length-limited, stripped of control and bidirectional characters and visually quoted. The backend is a trait implemented by a simulated client now and by the Phase 7 IPC later:
+
+```rust
+pub struct ApprovalRequest { pub id: Ulid, pub principal: VerifiedPrincipal, pub operation: AgentOperation,
+    pub item: ItemLabel, pub target: VerifiedTarget, pub untrusted_reason: Option<String>, pub expires_at: Timestamp }
+pub enum ApprovalDecision { DenyOnce, AllowOnce, AllowUntil(Timestamp) }
+```
+
+### 12. Alternatives considered
+
+- **Tauri or Electron:** rejected on cold start, idle memory and a second JavaScript trust boundary.
+- **Iced, Slint, egui:** rejected; GPUI's text quality, virtualization and keyboard model suit a dense vault list.
+- **PAM on Linux:** rejected; it would handle the login password, and polkit already drives fingerprint agents.
+- **Native host with its own unlock logic:** rejected; it would double the places that can hold a session.
+
+## Risks / Trade-offs
+
+- **GPUI breaking changes:** *Mitigation:* exact pins, one importing crate, upgrades as separate changes with visual snapshots.
+- **Accessibility depends on what GPUI exposes to screen readers.** *Mitigation:* task 1.4 measures it per OS early; the results are published and gaps are filed upstream. No claim is made without a test.
+- **Memory target of 80 MB includes GPU buffers on some drivers.** *Mitigation:* measured on a fixed reference machine, with renderer memory reported separately.
+- **Flatpak limits native messaging and SSH sockets.** *Mitigation:* `.deb`, `.rpm` and AppImage are the primary Linux packages; the Flatpak listing states the limits.
+- **Windows Hello key behavior varies by hardware.** *Mitigation:* the double-sign check at enrollment refuses devices with non-deterministic signatures.
+- **Signing and notarization need paid developer accounts.** *Mitigation:* unsigned nightly builds without biometrics until the user supplies credentials.
