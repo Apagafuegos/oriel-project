@@ -162,9 +162,41 @@ Derived subkeys from UserKey (each a distinct Rust type; HKDF-SHA-512):
 - Desktop (`pk-desktop`), Android (`pk-mobile-android`), iOS (`pk-apple`), and headless `pk-agent` all require identical encrypted offline storage, HMAC domain indexing, conflict-preserving delta sync, and tamper-evident audit logging.
 - Owning `pk-store` (`rusqlite` + `bundled-sqlcipher-vendored-openssl`) inside `pk-core` (excluded from `pk-wasm` via workspace crate separation) eliminates Room/CoreData/SwiftData schema duplication and guarantees iOS AutoFill extensions can execute O(1) `SELECT item_id, ciphertext FROM items JOIN domain_index ... WHERE domain_hmac = ?` within `<40 MB` RAM.
 
-### 4. ReDoS-Safe URI Matching & Bundled PSL
-- Uses the `psl` crate (compile-time generated suffix trie from Mozilla PSL, including private sections) + a debug-only test override hook for `*.pk.test` fixtures.
-- Regex URI match rules use Rust's `regex` crate (linear-time DFA/NFA guarantee — immune to catastrophic backtracking).
+### 4. URI Matching & Bundled PSL
+
+**Crate choices (pinned in `Cargo.lock`):** `psl` (compile-time suffix trie generated from the Mozilla PSL, full list **including** the private section, so `github.io` is a public suffix), `url` (WHATWG URL parsing; IDNA/punycode normalisation, userinfo and port handling), `regex` (linear-time NFA/DFA engine, so catastrophic backtracking — and therefore the whole ReDoS class — cannot occur).
+
+**Host and registrable-domain normalisation (`registrable_domain`):**
+- Every host is normalised before any comparison: trim ASCII whitespace, strip one trailing `.` (FQDN form), lowercase the ASCII form, and IDNA/punycode-encode non-ASCII labels. The **punycode form is canonical**, so `测试.com` and `xn--0zwm56d.com` compare equal. Bitwarden instead falls back to a punycode→Unicode comparison on a miss; normalising up front removes that second code path.
+- `http`/`https` URLs are parsed with `url::Url`, then the registrable domain is `psl::domain_str(host)`. Because the full PSL is used, `alice.github.io` and `bob.github.io` are distinct registrable domains.
+- `localhost` and IPv4/IPv6 literals have no registrable domain and match only themselves.
+- **Unknown TLDs** are treated as a public suffix (`a.example.invalidtld` → `example.invalidtld`), matching the tldts behaviour Bitwarden relies on. Verified against `psl` 2.1.282: `psl::domain_str` already does this, so no extra fallback is written; a host with no registrable domain (`com`, `localhost`, an IP literal) returns `None`.
+- **Debug-only test override hook:** under `#[cfg(debug_assertions)]` only, `pk.test` is treated as a public suffix, so `a.example.pk.test` → `example.pk.test`. This exists solely for fixture hosts; it is compiled out of release builds and `.test` is an IANA-reserved TLD, so no real host is affected.
+- `androidapp://<package>` URIs have no domain. The package name is parsed by hand (drop the scheme, cut at the first `/`, `?` or `#`, lowercase) and matches only an identical package name.
+
+**Equivalent domains (`EquivalentDomains`):**
+- Bundles Bitwarden's 22 global equivalent-domain groups verbatim (Google, Apple, Merrill, Microsoft, PayPal, Amazon, Comcast, Alibaba, Autodesk, Facebook, Disney, Turbotax, Ebay, MorganStanley, Airbnb, StackExchange, Docusign, Ubiquiti, Yandex, Proton, Atlassian, Twitter), transcribed from `bitwarden/server` `src/Core/Utilities/StaticStore.cs` at commit `c325331c1e6f0c2b61afe7cbf18305c138d3b201`, plus caller-supplied custom groups (org/user-defined).
+- Membership is symmetric and transitive **within** a group: `equivalents_of(domain)` returns the domain plus every domain in the same group. Groups are compared on normalised registrable domains, and a custom group can never widen another group's membership.
+
+**`match_uris(target_url, item_uris, default_rule, equivalent_domains) -> UriMatchOutcome`:**
+- The effective rule per stored URI is `uri.match_rule.unwrap_or(default_rule)`. An unknown `UriMatchRule::Other` is always `Never`, per the record-format rule above.
+- `BaseDomain` (default): match iff the target's registrable domain equals the stored URI's, or is in `equivalents_of(stored)`; then apply Bitwarden's `DomainMatchBlacklist` (currently `google.com` does **not** match `script.google.com`, because that host serves arbitrary user content).
+- `Host`: the `(host, port)` pair must be equal, punycode-normalised. Parsing already normalises a scheme's default port away, so `https://example.com` and `https://example.com:443` are the same host, while `example.com` and `example.com:8443` are not.
+- `androidapp://<package>`: the target of an Android app fill is `androidapp://<package>`. `Host` compares package names exactly, and a stored `androidapp://` URI under `BaseDomain` (the default) falls back to exact package equality, so the default rule still works on Android. That fallback can only *narrow* matching — package equality is stricter than domain equality.
+- `StartsWith`: the target URL starts with the stored URI string, byte-for-byte and case-sensitive, after trimming the stored URI.
+- `Exact`: full string equality with the stored URI.
+- `Regex`: the stored URI is compiled as a case-insensitive `regex::Regex` and tested against the whole target URL. **Deviation from Bitwarden:** Rust's `regex` has no backreferences or look-around, and matching is linear-time; an unsupported pattern, or one exceeding a fixed compiled-size limit, is treated as a non-match — the same outcome as Bitwarden's invalid-regex case.
+- `Never`: never matches.
+
+**Outcome flags (reported to clients; never a fill decision by themselves):**
+- `scheme_downgrade = true` iff the stored URI's scheme is `https` and the target's is `http`. Clients MUST refuse silent autofill on a downgrade.
+- `exact_host_match = true` iff the target host equals the stored URI's host (punycode-normalised); otherwise `false`, so clients can show the "different subdomain" hint.
+- The outcome also reports which stored URI matched and which rule applied, so clients can explain a match. When several stored URIs match, the reported *best* one prefers a non-downgrade, exact-host match, then a non-downgrade match, then the first in input order; all matches are returned in input order.
+
+**Security properties:**
+- Comparison always uses the **parsed** host, never the raw string, so userinfo tricks (`https://example.com@evil.com/`), fragment tricks (`https://evil.com#@example.com`) and percent-encoded hosts all resolve to the real host (`evil.com`).
+- A stored URI with no scheme is parsed as `http://<uri>` for host extraction only and never reports `scheme_downgrade` (there is no `https` to downgrade from); clients MUST NOT treat a schemeless entry as an `https` match.
+- Matching is a pure function: no I/O, no clocks, no global state; every input is an explicit argument.
 
 ### 5. WASM & UniFFI Boundary Architecture
 - `pk-wasm` maintains a `RefCell<HashMap<u32, ZeroizingSession>>` inside WASM linear memory, returning `SessionHandle(u32)` to JS. Binary buffers cross as `Uint8Array`.
