@@ -185,6 +185,7 @@ The plaintext inside an item's `CipherEnvelope` is one JSON object with snake_ca
 - **Older clients, newer data:** adding an optional field, enum value or item type keeps `schema_version`. Unknown fields, enum values and item types MUST be preserved when an older client edits the record. An unknown URI match rule MUST be treated as `Never`. A higher `schema_version` marks a breaking change, and older clients MUST refuse the record.
 - **Password history** is stored on the item, not only on logins, because Bitwarden also records changed hidden fields on other types.
 - **Folders, collections and Sends** use the same versioning rules and carry their own `item_version`. A Send has two records: `SendContent`, which recipients can decrypt, and the owner's `Send`, which adds private notes and limits and is never shared.
+- **List summaries** (`ItemSummary`) contain no passwords, keys, notes or field values. A payment card shows its last four digits, unless the item has `reprompt` set or the number has fewer than 12 digits.
 - **Secrets in memory:** secret fields are wiped on drop, model types never print their contents, and decode errors never quote the input. Encoding leaves no unwiped copy. **Limit:** `serde_json` unescapes strings containing escapes (such as a password with `"` or `\`) through a scratch buffer that it frees without wiping, and non-secret fields such as usernames are not wiped.
 
 ## Risks / Trade-offs
