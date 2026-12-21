@@ -21,7 +21,7 @@ A self-hosted, zero-knowledge, post-quantum, feature-complete replacement for Bi
 
 | Priority | Change ID | Target Repo(s) | Owner | Focus |
 |---|---|---|---|---|
-| **P1** | [`p1-core-crypto-protocol`](openspec/changes/p1-core-crypto-protocol/proposal.md) | `pk-core` | Backend Master | PQ-hybrid zero-knowledge crypto, Bitwarden-parity vault models, URI/PSL matching, WebAuthn, `pk-store` SQLCipher, WASM & UniFFI bindings, agent capability primitives |
+| **P1** | [`p1-core-crypto-protocol`](openspec/changes/archive/2026-12-21-p1-core-crypto-protocol/proposal.md) | `pk-core` | Backend Master | PQ-hybrid zero-knowledge crypto, Bitwarden-parity vault models, URI/PSL matching, WebAuthn, `pk-store` SQLCipher, WASM & UniFFI bindings, agent capability primitives |
 | **P2** | [`p2-self-hosted-server`](openspec/changes/p2-self-hosted-server/proposal.md) | `pk-server` | Backend Master | Rust Axum single-binary + Docker self-hosted server, SQLite/Postgres, OPAQUE+ML-KEM auth, WebSocket delta sync, attachments, Orgs/Send, icon & HIBP proxies, agent scaffolding |
 | **P3** | [`p3-design-system`](openspec/changes/p3-design-system/proposal.md) | `pk-design` | Frontend Master | W3C DTCG design tokens (WCAG AA green palette), Style Dictionary outputs (CSS/TS/Rust/Kotlin/Swift), Lucide icons, 13-language autofill lexicon |
 | **P4** | [`p4-browser-extension`](openspec/changes/p4-browser-extension/proposal.md) | `pk-extension` | Frontend Master | Chromium/Firefox/Safari MV3 extension, zero-lag SolidJS + vanilla TS architecture, **Flawless Autofill Engine**, Passkeys, clickjacking defenses, 150-fixture CI gate, Native Messaging & `agent/fill` hook |
