@@ -29,9 +29,9 @@
 
 ## 4. Encrypted Local Store & IPC Protocol (`pk-store`, `pk-ipc-proto`)
 
-- [ ] 4.1 [MASTER-ONLY] Implement `pk-store` SQLCipher connection lifecycle (`HKDF("pk-local-db")` key derivation, lock/zeroize), schema migrations, item CRUD, and `domain_hmac` indexed lookup (`find_items_by_etld1`). Verify: `cargo test -p pk-store`.
-- [ ] 4.2 [DELEGATE: pi-deepseek] Implement `pk-store` deterministic delta-sync state machine (conflict copy preservation on `server_revision > base_revision`, `RollbackDetected` when `item_version` goes backwards) and SHA-512 hash-chained append-only audit log with tamper-detection tests. Verify: `cargo test -p pk-store -- sync audit`.
-- [ ] 4.3 [MASTER-ONLY] Implement `pk-ipc-proto` versioned `postcard` envelopes (`bridge/hello`, `unlock/request`, `lock/broadcast`, `fill/open`, canonical `agent/fill` with `filled_field_kinds`, `vault/changed`) and end-to-end Noise-XX hybrid (`X25519 + ML-KEM-768`) handshake with 5-word pairing fingerprint derivation (usable on native and WASM). Verify: `cargo test -p pk-ipc-proto`.
+- [x] 4.1 [MASTER-ONLY] Implement `pk-store` SQLCipher connection lifecycle (`HKDF("pk-local-db")` key derivation, lock/zeroize), schema migrations, item CRUD, and `domain_hmac` indexed lookup (`find_items_by_etld1`). Verify: `cargo test -p pk-store`.
+- [x] 4.2 [DELEGATE: pi-deepseek] Implement `pk-store` deterministic delta-sync state machine (conflict copy preservation on `server_revision > base_revision`, `RollbackDetected` when `item_version` goes backwards) and SHA-512 hash-chained append-only audit log with tamper-detection tests. Verify: `cargo test -p pk-store -- sync audit`.
+- [x] 4.3 [MASTER-ONLY] Implement `pk-ipc-proto` versioned `postcard` envelopes (`bridge/hello`, `unlock/request`, `lock/broadcast`, `fill/open`, canonical `agent/fill` with `filled_field_kinds`, `vault/changed`) and end-to-end Noise-XX hybrid (`X25519 + ML-KEM-768`) handshake with 5-word pairing fingerprint derivation (usable on native and WASM). Verify: `cargo test -p pk-ipc-proto`.
 
 ## 5. Cross-Platform Bindings (`pk-wasm`, `pk-uniffi`)
 
