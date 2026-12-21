@@ -9,7 +9,7 @@
 ## 2. Post-Quantum Zero-Knowledge Crypto (`pk-crypto`)
 
 - [x] 2.1 [MASTER-ONLY] Implement key types, `ZeroizeOnDrop` wrappers, native `mlock`/`VirtualLock` key arena, and `CipherEnvelope` (XChaCha20-Poly1305, separate `dek_nonce`/`payload_nonce`, `envelope_version`/`cipher_suite_id`/`kdf_id` header, dual domain-separated canonical CBOR AADs) in `crates/pk-crypto`. Verify: `cargo test -p pk-crypto`.
-- [ ] 2.2 [MASTER-ONLY] Implement hybrid X-Wing (`X25519 + ML-KEM-768`) KEM wrapper and dual `Ed25519 + ML-DSA-65` hybrid signature API with NIST FIPS 203/204 KAT vectors. Verify: `cargo test -p pk-crypto -- hybrid`.
+- [x] 2.2 [MASTER-ONLY] Implement hybrid X-Wing (`X25519 + ML-KEM-768`) KEM wrapper and dual `Ed25519 + ML-DSA-65` hybrid signature API with NIST FIPS 203/204 KAT vectors. Verify: `cargo test -p pk-crypto -- hybrid`.
 - [ ] 2.3 [MASTER-ONLY] Implement hybrid `OPAQUE + ML-KEM-768` registration/login state machines (transcript-bound HKDF-SHA-512 combiner + mutual key confirmation + fake records for unknown accounts), Argon2id KDF profiles with hardcoded minimum-floor enforcement, dual `UserKey` wraps (Account Wrap + Device-Local Unlock Record), HKDF subkey derivation, and `SessionBlob` sealing/unsealing. Verify: `cargo test -p pk-crypto -- opaque`.
 - [ ] 2.4 [DELEGATE: pi-deepseek] Add comprehensive property-based and negative tamper tests (AAD mismatch, truncated nonce, corrupted ML-KEM ciphertext, partial hybrid signature forgery, zeroize drop assertions) in `crates/pk-crypto/tests/`. Verify: `cargo test -p pk-crypto && cargo clippy -p pk-crypto -- -D warnings`.
 
@@ -20,7 +20,7 @@
 - [ ] 3.3 [DELEGATE: pi-deepseek] Implement RFC 6238 TOTP/HOTP, CSPRNG password & EFF diceware passphrase generator (supporting `passwordrules`), and `zxcvbn`-grade strength analyzer with unit tests. Verify: `cargo test -p pk-domain -- generator totp strength`.
 - [ ] 3.4 [MASTER-ONLY] Implement synced WebAuthn passkey authenticator (`webauthn_create`, `webauthn_get`, `ES256`/`EdDSA`, PSL `rpId` checks, CBOR `authenticatorData` with `UP|BE|BS` + explicit `user_verified: bool` controlling `UV`, `signCount = 0`). Verify: `cargo test -p pk-domain -- webauthn`.
 - [ ] 3.5 [DELEGATE: pi-deepseek] Implement Bitwarden JSON (unencrypted & encrypted, including `fido2Credentials` and `sshKey`) and CSV importers with fixture tests and warning reporting. Verify: `cargo test -p pk-domain -- import`.
-- [ ] 3.6 [MASTER-ONLY] Implement `hmac_domain_index`, canonical `SecretHandle` (`pk_ref:<ulid>`), `AgentGrant`, and hybrid-signed grant policy evaluator. Verify: `cargo test -p pk-domain -- agent`.
+- [ ] 3.6 [MASTER-ONLY] Implement `hmac_domain_index`, canonical `SecretHandle` (`pk_ref:<ulid>`), `AgentGrant`, and hybrid-signed grant policy evaluator (replay and max-use checks keyed on grant ID, not signature bytes). Verify: `cargo test -p pk-domain -- agent`.
 
 ## 4. Encrypted Local Store & IPC Protocol (`pk-store`, `pk-ipc-proto`)
 
