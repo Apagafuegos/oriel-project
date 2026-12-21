@@ -16,7 +16,7 @@
 
 ## 3. Vault Domain, Matching, WebAuthn & Importer (`pk-domain`)
 
-- [ ] 3.1 [DELEGATE: pi-deepseek] Define versioned Bitwarden-parity vault domain structs (all items carrying a client-incremented `item_version`; `Login`, `ApiKey`, `PaymentCard`, `Identity`, `SecureNote`, `SshKey`, `CustomField`, `Attachment`, `Folder`, `Collection`, `Send`, `ItemSummary`) with unknown-field preservation and round-trip serde tests. Verify: `cargo test -p pk-domain -- models`.
+- [x] 3.1 [DELEGATE: pi-deepseek] Define versioned Bitwarden-parity vault domain structs (all items carrying a client-incremented `item_version`; `Login`, `ApiKey`, `PaymentCard`, `Identity`, `SecureNote`, `SshKey`, `CustomField`, `Attachment`, `Folder`, `Collection`, `Send`, `ItemSummary`) with unknown-field preservation and round-trip serde tests. Verify: `cargo test -p pk-domain -- models`.
 - [ ] 3.2 [DELEGATE: pi-deepseek] Implement bundled PSL `registrable_domain` (with debug-only `pk.test` test override hook), `match_uris` (all 6 Bitwarden rules + `androidapp://` + equivalent domains + scheme-downgrade/exact-host flags), and ReDoS-safe regex tests. Verify: `cargo test -p pk-domain -- uri`.
 - [ ] 3.3 [DELEGATE: pi-deepseek] Implement RFC 6238 TOTP/HOTP, CSPRNG password & EFF diceware passphrase generator (supporting `passwordrules`), and `zxcvbn`-grade strength analyzer with unit tests. Verify: `cargo test -p pk-domain -- generator totp strength`.
 - [ ] 3.4 [MASTER-ONLY] Implement synced WebAuthn passkey authenticator (`webauthn_create`, `webauthn_get`, `ES256`/`EdDSA`, PSL `rpId` checks, CBOR `authenticatorData` with `UP|BE|BS` + explicit `user_verified: bool` controlling `UV`, `signCount = 0`). Verify: `cargo test -p pk-domain -- webauthn`.

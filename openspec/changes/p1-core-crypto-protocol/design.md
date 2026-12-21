@@ -170,6 +170,24 @@ Derived subkeys from UserKey (each a distinct Rust type; HKDF-SHA-512):
 - `pk-wasm` maintains a `RefCell<HashMap<u32, ZeroizingSession>>` inside WASM linear memory, returning `SessionHandle(u32)` to JS. Binary buffers cross as `Uint8Array`.
 - `pk-uniffi` uses UniFFI procedural macros (`#[uniffi::export]`, `#[derive(uniffi::Object)]`) with Tokio async bridging for `pk-store` and KDF calls.
 
+### 6. Decrypted Vault Record Format (`schema_version = 1`)
+The plaintext inside an item's `CipherEnvelope` is one JSON object with snake_case names:
+
+```json
+{"schema_version":1,"item_version":3,"created_at":0,"updated_at":0,"name":"Example",
+ "favorite":false,"reprompt":false,"tags":["work"],
+ "data":{"login":{"username":"alice","password":"...","uris":[{"uri":"https://example.com"}]}}}
+```
+
+- **Item type:** `data` holds exactly one key naming the type (`login`, `api_key`, `payment_card`, `identity`, `secure_note`, `ssh_key`). Serde's tagged enum forms are not used, because they buffer the whole record in memory that is never wiped.
+- **What stays outside:** `item_id`, `collection_id` and `server_revision` belong to the server record. `item_id` is already bound by the envelope AAD, so a second copy could only disagree with it. `deleted_at` exists in both places; clients MUST trust the encrypted one, and the server copy only schedules the purge.
+- **Times** are integer milliseconds since the Unix epoch, so Bitwarden dates import without loss.
+- **Older clients, newer data:** adding an optional field, enum value or item type keeps `schema_version`. Unknown fields, enum values and item types MUST be preserved when an older client edits the record. An unknown URI match rule MUST be treated as `Never`. A higher `schema_version` marks a breaking change, and older clients MUST refuse the record.
+- **Password history** is stored on the item, not only on logins, because Bitwarden also records changed hidden fields on other types.
+- **Folders, collections and Sends** use the same versioning rules and carry their own `item_version`. A Send has two records: `SendContent`, which recipients can decrypt, and the owner's `Send`, which adds private notes and limits and is never shared.
+- **List summaries** (`ItemSummary`) contain no passwords, keys, notes or field values. A payment card shows its last four digits, unless the item has `reprompt` set or the number has fewer than 12 digits.
+- **Secrets in memory:** secret fields are wiped on drop, model types never print their contents, and decode errors never quote the input. Encoding leaves no unwiped copy. **Limit:** `serde_json` unescapes strings containing escapes (such as a password with `"` or `\`) through a scratch buffer that it frees without wiping, and non-secret fields such as usernames are not wiped.
+
 ## Risks / Trade-offs
 
 - **Post-Quantum Limits of Classical OPAQUE OPRF:** RFC 9807 OPAQUE uses a classical Ristretto255 OPRF (`Z = H'(password)^(r·k)`). A cryptographically relevant quantum computer (CRQC) holding a recorded **inner** OPAQUE login transcript `(M, Z, env_u)` can use Shor's algorithm to recover the server's per-user OPRF key `k = dlog_M(Z)` and then mount an offline password-guessing attack against `env_u` (and, if the password is recovered, derive `export_key` and unwrap `UserKey`) at Argon2id cost per guess. The parallel ephemeral `ML-KEM-768` combiner protects the negotiated `combined_session_key` against harvest-now-decrypt-later breaking of OPAQUE's classical 3DH key exchange, **not** the classical OPRF transcript itself. Outer hybrid PQ TLS (`X25519MLKEM768` + TLS 1.3) prevents passive wire eavesdroppers from recording the inner OPAQUE transcript, though it cannot protect against a compromised TLS-terminating proxy or compromised server (which already holds `k` and `env_u` classically). End-to-end post-quantum security holds for symmetric vault ciphertexts (256-bit XChaCha20-Poly1305), X-Wing KEM envelopes, Ed25519+ML-DSA-65 signatures, and PQ-TLS-wrapped session keys; migrating authentication to a standardized PQ-OPRF/PQ-PAKE is deferred until NIST/CFRG standardization matures.
