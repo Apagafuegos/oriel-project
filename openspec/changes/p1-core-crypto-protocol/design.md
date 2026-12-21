@@ -181,7 +181,8 @@ Derived subkeys from UserKey (each a distinct Rust type; HKDF-SHA-512):
 **`match_uris(target_url, item_uris, default_rule, equivalent_domains) -> UriMatchOutcome`:**
 - The effective rule per stored URI is `uri.match_rule.unwrap_or(default_rule)`. An unknown `UriMatchRule::Other` is always `Never`, per the record-format rule above.
 - `BaseDomain` (default): match iff the target's registrable domain equals the stored URI's, or is in `equivalents_of(stored)`; then apply Bitwarden's `DomainMatchBlacklist` (currently `google.com` does **not** match `script.google.com`, because that host serves arbitrary user content).
-- `Host`: exact `host[:port]` equality, punycode-normalised; the scheme's default port is normalised away, and a port is compared only when explicitly present.
+- `Host`: the `(host, port)` pair must be equal, punycode-normalised. Parsing already normalises a scheme's default port away, so `https://example.com` and `https://example.com:443` are the same host, while `example.com` and `example.com:8443` are not.
+- `androidapp://<package>`: the target of an Android app fill is `androidapp://<package>`. `Host` compares package names exactly, and a stored `androidapp://` URI under `BaseDomain` (the default) falls back to exact package equality, so the default rule still works on Android. That fallback can only *narrow* matching — package equality is stricter than domain equality.
 - `StartsWith`: the target URL starts with the stored URI string, byte-for-byte and case-sensitive, after trimming the stored URI.
 - `Exact`: full string equality with the stored URI.
 - `Regex`: the stored URI is compiled as a case-insensitive `regex::Regex` and tested against the whole target URL. **Deviation from Bitwarden:** Rust's `regex` has no backreferences or look-around, and matching is linear-time; an unsupported pattern, or one exceeding a fixed compiled-size limit, is treated as a non-match — the same outcome as Bitwarden's invalid-regex case.
@@ -190,7 +191,7 @@ Derived subkeys from UserKey (each a distinct Rust type; HKDF-SHA-512):
 **Outcome flags (reported to clients; never a fill decision by themselves):**
 - `scheme_downgrade = true` iff the stored URI's scheme is `https` and the target's is `http`. Clients MUST refuse silent autofill on a downgrade.
 - `exact_host_match = true` iff the target host equals the stored URI's host (punycode-normalised); otherwise `false`, so clients can show the "different subdomain" hint.
-- The outcome also reports which stored URI matched and which rule applied, so clients can explain a match.
+- The outcome also reports which stored URI matched and which rule applied, so clients can explain a match. When several stored URIs match, the reported *best* one prefers a non-downgrade, exact-host match, then a non-downgrade match, then the first in input order; all matches are returned in input order.
 
 **Security properties:**
 - Comparison always uses the **parsed** host, never the raw string, so userinfo tricks (`https://example.com@evil.com/`), fragment tricks (`https://evil.com#@example.com`) and percent-encoded hosts all resolve to the real host (`evil.com`).
