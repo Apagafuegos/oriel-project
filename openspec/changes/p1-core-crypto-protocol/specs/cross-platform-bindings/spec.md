@@ -6,7 +6,7 @@ Define the `@pk/core-wasm` WebAssembly binding and `pk-uniffi` Kotlin/Swift bind
 ## ADDED Requirements
 
 ### Requirement: Opaque-Handle Key Isolation Across FFI and WASM
-Both `pk-wasm` and `pk-uniffi` SHALL keep `UserKey` and all derived vault keys strictly inside Rust/WASM linear memory referenced only by an opaque `SessionHandle(u32)`. Raw key bytes MUST NEVER be returned across JS/Kotlin/Swift boundaries except via the explicit authenticated `export_session_blob(handle)` / `unlock_with_session_blob(blob)` session-rehydration path designed for browser `storage.session` and OS biometric keystore wrapping.
+Both `pk-wasm` and `pk-uniffi` SHALL keep `UserKey` and all derived vault keys strictly inside Rust/WASM linear memory referenced only by an opaque `SessionHandle(u32)`. Raw key bytes MUST NEVER cross FFI/WASM boundaries except via `export_session_blob` / `unlock_with_session_blob` (platform keystore/WebCrypto wrapped) or `seal_session_blob` / `open_sealed_session_blob` (caller-wrapped for IPC/Safari).
 
 #### Scenario: Background extension decrypts summaries and single fields on demand
 - **WHEN** the browser extension calls `unlock_with_password(...)` and receives `SessionHandle(1)`, then calls `decrypt_item_summaries(1, ciphertexts)` followed by `decrypt_item_field(1, item_id, "password")`
