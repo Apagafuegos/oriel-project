@@ -33,8 +33,36 @@ pk-core/
 ## Decisions
 
 ### 1. Post-Quantum Cryptographic Suite (`cipher_suite_id = 1`)
-- **Hybrid KEM:** `x-wing` (`X25519 + ML-KEM-768`, FIPS 203). Pure-Rust, compact ciphertexts (1,120 B), protects organization collection key wrapping, emergency access envelopes, and local IPC handshakes against harvest-now-decrypt-later.
-- **Hybrid Signatures:** Dual `ed25519-dalek` + RustCrypto `ml-dsa` (`MlDsa65`, FIPS 204). Both signatures are appended and verified in constant time; protects agent capability grants, signed device identities, and org trust roots.
+- **Hybrid KEM (`kem_suite_id = 1`, X-Wing: `X25519 + ML-KEM-768`, FIPS 203):**
+  - Follows `draft-connolly-cfrg-xwing-kem` (`SHAKE256` seed expansion, `SHA3-256(ss_M || ss_X || ct_X || pk_X || "\.//^\")` combiner, implicit rejection including non-contributory X25519 shares so decapsulation never distinguishes invalid ciphertexts via an error). Protects organization collection key wrapping, emergency access envelopes, and local IPC handshakes against harvest-now-decrypt-later.
+  - **Wire encodings (strict exact lengths, no trailing bytes):**
+    - `XWingPublicKey`: `1,216 B` (`ml_kem_768_ek[1184] || x25519_pk[32]`), validated on decode with the FIPS 203 §7.2 modulus check.
+    - `XWingSecretKey`: stored and serialized strictly as its `32 B` OS CSPRNG seed (never expanded on disk).
+    - `XWingCiphertext`: `1,120 B` (`ml_kem_768_ct[1088] || x25519_ephemeral_pk[32]`).
+    - `XWingSharedSecret`: `32 B` opaque zeroizing wrapper; raw shared secret bytes are NOT directly usable as a `WrappingKey`.
+  - **KEM-to-`WrappingKey` derivation (`HKDF-SHA-512`):**
+    - Requires a non-empty UTF-8 `purpose` label (`1 <= purpose.len() <= 255`), the recipient's `XWingPublicKey` (`1,216 B`), and the `XWingCiphertext` (`1,120 B`), binding the full ML-KEM-768 and X25519 transcript at the KDF layer:
+      - `salt = SHA-512("pk-xwing-hkdf-salt-v1" || 0x01 || recipient_pk (1216 B) || ciphertext (1120 B))` (`64 B`)
+      - `prk  = HKDF-SHA-512-Extract(salt, ikm = xwing_shared_secret (32 B))`
+      - `info = domain_label || 0x01 || u8(purpose.len()) || purpose_utf8 || u16_be(output_len)` where `domain_label = "pk-xwing-wrap-v1"` (`output_len = 32`) for `WrappingKey` derivation and `"pk-xwing-key-v1"` for generic `SecretBytes<N>` subkey derivation (`1 <= N <= 16,320`).
+  - **Suite agility:** X-Wing encodings stay at the exact draft lengths and carry no suite byte, so every stored record or wire message that contains one MUST carry `kem_suite_id` beside it.
+- **Hybrid Signatures (`sig_suite_id = 1`, `Ed25519 + ML-DSA-65`, FIPS 204):**
+  - Protects agent capability grants, signed device identities, and org trust roots. Both component keys are generated from independent 32-byte OS CSPRNG seeds and stored strictly as seeds.
+  - **Wire encodings (self-identifying leading `suite_id: u8 = 0x01`; strict exact lengths, no trailing bytes; unknown `suite_id` returns `UnsupportedSignatureSuite`):**
+    - `HybridVerifyingKey`: `1,985 B` = `0x01 (1 B) || ed25519_pk (32 B) || mldsa65_pk (1,952 B)`. Decode rejects small-order and non-canonical Ed25519 public keys (`InvalidPublicKey`).
+    - `HybridSigningKey` (seed form): `65 B` = `0x01 (1 B) || ed25519_seed (32 B) || mldsa65_seed (32 B)`.
+    - `HybridSignature`: `3,374 B` = `0x01 (1 B) || ed25519_sig (64 B) || mldsa65_sig (3,309 B)`.
+  - **Signed message representative (`M'`, `162 + ctx.len()` bytes, max `417 B`):**
+    - Requires a mandatory non-empty UTF-8 `context` (`1 <= context.len() <= 255`).
+    - `pk_hash  = SHA-512(0x01 || ed25519_pk (32 B) || mldsa65_pk (1,952 B))` (`64 B`, cross-binding both component public keys).
+    - `msg_hash = SHA-512(message)` (`64 B`).
+    - `M' = "pk-hybrid-sig-ed25519-mldsa65-v1" (32 B) || 0x01 (1 B) || pk_hash (64 B) || u8(context.len()) (1 B) || context_utf8 || msg_hash (64 B)`.
+  - **Signing & verification rules:**
+    - `ed25519_sig = Ed25519.Sign(ed25519_sk, M')`; verified with `ed25519-dalek` `verify_strict` (rejecting small-order `A`/`R` and non-canonical `A`/`R`/`s`).
+    - `mldsa65_sig = ML-DSA-65.Sign(mldsa65_sk, M', ctx = "pk-hybrid-sig-v1")` using **hedged** signing (32-byte OS CSPRNG `rnd`, FIPS 204 default) to harden against fault/side-channel attacks while degrading safely to deterministic signing if RNG quality drops; verified with `verify_with_context(M', "pk-hybrid-sig-v1", mldsa65_sig)`.
+    - Verification ALWAYS evaluates both component signatures (no short-circuit) and returns a single opaque `SignatureVerificationFailed` error if either fails. Stripped component signatures cannot verify as standalone Ed25519 or ML-DSA-65 signatures over `message`.
+    - Deliberately distinct from IETF LAMPS `draft-ietf-lamps-pq-composite-sigs-13` (uses a `pk`-specific prefix, mandatory non-empty `context`, `pk_hash` cross-binding, leading `suite_id`, non-short-circuiting verification, and strict Ed25519 checks; not wire-compatible with X.509/CMS composite signatures).
+    - **Signatures are not unique identifiers.** Signing is hedged, so one message has many valid signatures, and halves from two signatures over the same `M'` can be recombined. Replay checks and use counters MUST key on an identifier inside the signed message, such as the grant ID, never on signature bytes.
 - **Auth PAKE:** `opaque-ke` (RFC 9807, Ristretto255 + Argon2id) composed with an ephemeral client-generated `ML-KEM-768` key exchange in two HTTP round trips (4 messages), bound via transcript-hashed `HKDF-SHA-512` and mutual key confirmation:
   1. **Pre-login / cached:** Client obtains `(account_id, kdf_params)` and enforces client-side minimum KDF floors before starting OPAQUE. For an unknown account the server MUST return stable, plausible parameters and continue with a fake OPAQUE record, so this step does not reveal which accounts exist.
   2. **Msg 1 (Client → Server, `HybridLoginStart`):** Client generates ephemeral ML-KEM-768 keypair `(mlkem_ek, mlkem_dk)` and OPAQUE `KE1`; sends `(account_id, kdf_params, ke1, mlkem_ek)`.
@@ -108,4 +136,5 @@ Derived keys from UserKey:
 - **Post-Quantum Limits of Classical OPAQUE OPRF:** RFC 9807 OPAQUE uses a classical Ristretto255 OPRF (`Z = H'(password)^(r·k)`). A cryptographically relevant quantum computer (CRQC) holding a recorded **inner** OPAQUE login transcript `(M, Z, env_u)` can use Shor's algorithm to recover the server's per-user OPRF key `k = dlog_M(Z)` and then mount an offline password-guessing attack against `env_u` (and, if the password is recovered, derive `export_key` and unwrap `UserKey`) at Argon2id cost per guess. The parallel ephemeral `ML-KEM-768` combiner protects the negotiated `combined_session_key` against harvest-now-decrypt-later breaking of OPAQUE's classical 3DH key exchange, **not** the classical OPRF transcript itself. Outer hybrid PQ TLS (`X25519MLKEM768` + TLS 1.3) prevents passive wire eavesdroppers from recording the inner OPAQUE transcript, though it cannot protect against a compromised TLS-terminating proxy or compromised server (which already holds `k` and `env_u` classically). End-to-end post-quantum security holds for symmetric vault ciphertexts (256-bit XChaCha20-Poly1305), X-Wing KEM envelopes, Ed25519+ML-DSA-65 signatures, and PQ-TLS-wrapped session keys; migrating authentication to a standardized PQ-OPRF/PQ-PAKE is deferred until NIST/CFRG standardization matures.
 - **WASM Argon2id Memory Pressure:** 64 MiB Argon2id inside Safari/Firefox/Chromium MV3 service workers can occasionally hit browser worker limits on low-RAM devices. *Mitigation:* Benchmark in CI across all 3 engines; support a documented `<= 48 MiB` low-memory KDF profile (while keeping `pk-crypto`'s hard minimum floor `>= 32 MiB`) and prefer biometric/session-blob rehydration inside constrained extensions.
 - **PQC Crate API Churn:** RustCrypto `ml-kem`, `ml-dsa`, and `x-wing` are rapidly maturing. *Mitigation:* Wrap all PQC crates behind internal traits in `pk-crypto` and pin exact versions in `Cargo.lock` with NIST FIPS 203/204 KAT vectors.
+- **Incomplete Wiping Inside Upstream Crates:** `pk-crypto` wipes every secret it holds, but `x-wing`, `ml-kem`, `ml-dsa`, `ed25519-dalek` and `hkdf` leave some short-lived secret intermediates on the stack (for example expanded seeds and signing nonces). *Mitigation:* enable every `zeroize` feature, generate seeds ourselves, wipe returned secrets, and re-check on each upgrade. This is a residual risk against an attacker who can read process memory.
 - **SQLCipher Binary Size on Mobile:** Vendored OpenSSL + SQLCipher adds ~2–3 MB per ABI. *Mitigation:* Strip symbols, compile only `arm64-v8a` + `x86_64` for Android, and isolate `pk-store` out of `pk-wasm` completely.
