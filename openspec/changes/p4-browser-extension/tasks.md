@@ -24,7 +24,7 @@
 - [x] 2.8 [MASTER-ONLY] Implement permission modes: onboarding request, dynamic script registration, reconciliation on revocation, server-origin permission and `activeTab` injection. Verify: `pnpm test:e2e --grep permission-modes` in Chrome and Firefox.
 - [x] 2.9 [DELEGATE: pi-deepseek] Implement clipboard copy and clear with offscreen support on Chromium, optional read-verified clearing and clear on lock. Files: `src/vault/{clipboard,clipboard-device}.ts`, `entrypoints/offscreen/{index.html,main.ts}`, `test/vitest/clipboard.test.ts`. Verify: `pnpm vitest run clipboard && pnpm test:e2e --grep clipboard`.
 - [x] 2.10 [MASTER-ONLY] Connect the real vault: an in-memory index of summaries with search and address matching, the parts that each item type can fill, sealed site settings and generator history, device settings, and the `items/*`, `settings/*` and `fill/request` handlers. Autofill had only ever run with the table of the end-to-end tests. Verify: `pnpm vitest run items && pnpm test:e2e --grep product`, which fills a page with the extension as it is shipped.
-- [ ] 2.11 [MASTER-ONLY] Let the user confirm the master password for items with `reprompt`, in the popup and in the extension window. Until then, their secrets are neither shown, copied nor filled (`ConfirmationNeeded`). Verify: `pnpm vitest run reprompt`.
+- [x] 2.11 [MASTER-ONLY] Let the user confirm the master password for items with `reprompt`, in the popup and in the extension window. A confirmation counts for one item and five minutes, and ends when the vault is locked. Wrong passwords count together with those for unlocking. Verify: `pnpm vitest run reprompt`.
 
 ## 3. Extension Pages
 
