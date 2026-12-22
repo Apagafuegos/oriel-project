@@ -228,6 +228,17 @@ All seven cross-repo contracts below have been **accepted and incorporated** int
 | CR-6 | `@pk/core-wasm` & `pk-domain` | Explicit `user_verified: bool` input on `webauthn_create` and `webauthn_get` controlling the `UV` bit | 7.x | Settled in `p1` |
 | CR-7 | `pk-server` | Single-use 30 s device-bound WebSocket ticket via `POST /api/v1/sync/ws-ticket` -> `GET /api/v1/sync/ws?ticket=<opaque>` | 2.7 | Settled in `p2` |
 
+Four more came up while the bridge and agent fills were built. **None is agreed yet**; they need the Backend Master:
+
+| # | Provided by | Contract | Until then |
+|---|---|---|---|
+| CR-8 | `pk-ipc-proto`, `@pk/core-wasm`, `p5` | A public key in `unlock/request`, and a session in `unlock/response` that is sealed to it, as the spec requires | Only the channel protects the session. Its keys are new for each connection, and the native host cannot read it. 8.4 stays open |
+| CR-9 | `pk-core`, `p5` | A commitment in the pairing handshake, or a longer fingerprint. Five words from a list of 64 are only 30 bits, and message 3 can be varied until the words match, so an attacker in the middle can look for a match within the five minutes of a pairing | High risk while pairing with an attacker on the machine or in the native host. Must be fixed before release |
+| CR-10 | `pk-domain`, `p7` | In a grant: whether `fill-only` is allowed, and whether a browser under automation is forbidden. Also confirm that the **desktop app** signs grants with the identity key that the pairing pins, and not the agent with its own | `fill-only` is always refused, `AutomationControlled` never happens, and grants of any other key are refused |
+| CR-11 | `pk-ipc-proto` | `request_id` in `agent/fill-result`, and a message that says that the user has stopped all agents | Answers come in the order of the requests, and the desktop app learns of the stop from the next `PolicyDenied`. The spec's "the desktop is informed" is met only in that way |
+
+`pk-server` has the audit endpoint for agents, but its router is not mounted yet. Entries wait on the device.
+
 **Why CR-3 matters:** `p1` describes the Noise channel between desktop, native host and agent. If it ends at the native host, that process sees the unlocked session in plaintext, and the five words cannot vouch for the extension. The design needs the extension to be the endpoint and the host to be a relay. Fallback if CR-3 is refused: unlock-with-desktop and agent fill are deferred; launcher open-and-fill, which carries no secret, still ships.
 
 ### 13. Passkeys
@@ -266,6 +277,12 @@ type AgentFillResult =
 ```
 
 Order of checks: channel → grant signature and expiry → operation and item scope → use counter → tab → frame origin against `allowed_etld1` **and** the item's rules → notice visible → prepare → decrypt → fill → submit → clear after 2 s → audit. The extension verifies the grant itself; the desktop's approval is necessary but not sufficient.
+
+- Submitting and clearing run in a function that the background puts into the page only for an agent fill. The content script has no room left and would carry it on every page.
+- An agent never gets an item that asks for the master password. Asking the user in the name of an agent would teach them to type it on request.
+- The notice has to prove that it is visible before anything is decrypted, so a fill works only in a tab that is in front. Firefox and Safari can prove only that it lies within the page.
+- The page title in a result is from before the fill, so the page cannot put a value into it.
+- "Open and fill" needs access to all sites. In the minimal mode the page opens, and the user fills it from the toolbar button.
 
 **Limitation, stated to users:** once a value is in an input, any script in that page can read it. An agent that also drives the browser with script evaluation or DevTools can do the same. Fill-and-submit shortens the window; it does not close it. `navigator.webdriver` detects declared automation only and is treated as a hint.
 

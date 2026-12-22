@@ -87,17 +87,17 @@
 - [x] 7.2 [MASTER-ONLY] Implement background handling: origin and `rpId` checks, permissions policy, client data, `user_verified` (needs CR-6), create rules and persist-before-return. Verify: `pnpm vitest run webauthn` with an independent relying-party verifier.
 - [x] 7.3 [MASTER-ONLY] Implement conditional sign-in in the inline menu with parallel native request, plus opt-in conditional creation. Verify: `pnpm test:e2e --grep conditional`.
 - [x] 7.4 [DELEGATE: pi-deepseek] Build the passkey prompt window (create, choose, verify, use another device) over the 7.2 API. Files: `src/ui/passkey/{Create,Choose,Verify}.tsx`, `test/vitest/passkey-ui.test.tsx`. Verify: `pnpm vitest run passkey-ui`.
-- [ ] 7.5 [DELEGATE: pi-deepseek] Add 12 WebAuthn fixtures with a local relying party: create, get, conditional, abort, exclude, frame policy, related origin, public-suffix `rpId` and non-publicKey calls. Files: `test/fixtures/webauthn/{ceremonies,edge}.fixture.ts`, `test/mock-server/rp.ts`. Verify: `pnpm corpus:check --allow-incomplete && pnpm test:e2e --grep webauthn`.
+- [x] 7.5 [DELEGATE: pi-deepseek] Add 12 WebAuthn fixtures with a local relying party: create, get, conditional, abort, exclude, frame policy, related origin, public-suffix `rpId` and non-publicKey calls. Files: `test/fixtures/webauthn/{ceremonies,edge}.fixture.ts`, `test/mock-server/rp.ts`. Verify: `pnpm corpus:check --allow-incomplete && pnpm test:e2e --grep webauthn`.
 
 ## 8. Desktop Bridge and Agent Fill
 
-- [ ] 8.1 [DELEGATE: pi-deepseek] Build the mock native host used by tests: scripted scenarios over length-prefixed frames. Files: `test/mock-host/{main.ts,scenarios.ts,install.ts}`. Verify: `pnpm vitest run mock-host`.
-- [ ] 8.2 [MASTER-ONLY] Implement the bridge client in `src/bridge/`: optional permission, port lifecycle, handshake as endpoint, pinned identity and frame limits (needs CR-3). Verify: `pnpm vitest run bridge` against `test/mock-host`, including replay, reorder, identity change and pre-pairing messages.
-- [ ] 8.3 [DELEGATE: pi-deepseek] Build the pairing and desktop-integration settings UI with the five-word comparison. Files: `src/ui/settings/{Pairing,Desktop}.tsx`, `test/vitest/pairing.test.tsx`. Verify: `pnpm vitest run pairing`.
-- [ ] 8.4 [MASTER-ONLY] Implement unlock-with-desktop and lock synchronization, with sealed session transfer and account matching. Verify: `pnpm vitest run bridge-unlock && pnpm test:e2e --grep bridge`.
-- [ ] 8.5 [MASTER-ONLY] Implement launcher open-and-fill (needs CR-5) as a tab-bound, single-use, 60-second pending fill. Verify: `pnpm test:e2e --grep open-and-fill`, including the redirect case.
-- [ ] 8.6 [MASTER-ONLY] Implement `agent/fill` in `src/agent/`: grant verification (needs CR-4), ordered checks, policies, clear after 2 s, visible notice requirement, stop control and secret-free results. Verify: `pnpm vitest run agent-fill && pnpm test:e2e --grep agent-fill`, with one test per error code and a scan of results and logs for filled values.
-- [ ] 8.7 [MASTER-ONLY] Write the agent-fill limitation text, the acknowledgement step and `docs/agent-fill.md`. Verify: `pnpm test:e2e --grep agent-consent`.
+- [x] 8.1 [DELEGATE: pi-deepseek] Build the mock native host used by tests: scripted scenarios over length-prefixed frames. Files: `test/mock-host/{main.ts,scenarios.ts,install.ts}`. Verify: `pnpm vitest run mock-host`.
+- [x] 8.2 [MASTER-ONLY] Implement the bridge client in `src/bridge/`: optional permission, port lifecycle, handshake as endpoint, pinned identity and frame limits (needs CR-3). Verify: `pnpm vitest run bridge` against `test/mock-host`, including replay, reorder, identity change and pre-pairing messages.
+- [x] 8.3 [DELEGATE: pi-deepseek] Build the pairing and desktop-integration settings UI with the five-word comparison. Files: `src/ui/settings/{Pairing,Desktop}.tsx`, `test/vitest/pairing.test.tsx`. Verify: `pnpm vitest run pairing`.
+- [ ] 8.4 [MASTER-ONLY] Implement unlock-with-desktop and lock synchronization, with sealed session transfer and account matching. Built, but open until CR-8: the session is protected only by the channel and not sealed to a key of its request. Verify: `pnpm vitest run bridge-unlock && pnpm test:e2e --grep bridge`.
+- [x] 8.5 [MASTER-ONLY] Implement launcher open-and-fill (needs CR-5) as a tab-bound, single-use, 60-second pending fill. Verify: `pnpm test:e2e --grep open-and-fill`, including the redirect case.
+- [x] 8.6 [MASTER-ONLY] Implement `agent/fill` in `src/agent/`: grant verification (needs CR-4), ordered checks, policies, clear after 2 s, visible notice requirement, stop control and secret-free results. Verify: `pnpm vitest run agent-fill && pnpm test:e2e --grep agent-fill`, with one test per error code and a scan of results and logs for filled values.
+- [x] 8.7 [MASTER-ONLY] Write the agent-fill limitation text, the acknowledgement step and `docs/agent-fill.md`. Verify: `pnpm test:e2e --grep agent-consent`.
 
 ## 9. Release Gates
 
