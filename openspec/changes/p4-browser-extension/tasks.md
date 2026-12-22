@@ -102,7 +102,7 @@
 ## 9. Release Gates
 
 - [ ] 9.1 [DELEGATE: pi-deepseek] Implement the performance harness: popup paint, focus-to-menu (first and warm), fill, rehydration, mutation storm and heap, with at least 50 samples each. Files: `test/perf/{latency,load}.spec.ts`, `test/perf/report.ts`. Verify: `pnpm perf --gate`.
-  > Note: The harness is there. Stays open because the gate fails on one value: the background uses 69.5 MB of the allowed 60 right after a password check, because Argon2 needs 64 MB and WebAssembly memory never shrinks (5.7 MB after a restart). "Choice to filled" is close to its limit, with a p95 between 27.8 and 31.6 ms in three runs and 30 allowed.
+  > Note: The harness is there, and the background uses 5.8 MB after a password check. Stays open because of "choice to filled": its p95 was 27.8, 31.6, 29.6, 29.4 and 32.0 ms in five runs, and 30 is the limit. All other values pass.
 - [x] 9.2 [DELEGATE: pi-deepseek] Implement the Firefox runner (Puppeteer BiDi) executing the shared end-to-end scenarios against the packaged xpi. Files: `test/e2e/firefox/{runner,driver}.ts`. Verify: `pnpm test:e2e:firefox`.
 - [x] 9.3 [MASTER-ONLY] Run the complete corpus including holdout and fix engine causes until every accuracy and safety threshold passes in Chrome and Firefox. Verify: `pnpm corpus:check && pnpm corpus:score --gate --holdout && pnpm test:safety --repeat 20`.
   > Note: The holdout has to reach the overall limits only, not those per language, because it has just a few fields per language. Russian finds 10 of 12 there.
