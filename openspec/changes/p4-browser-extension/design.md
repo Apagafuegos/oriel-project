@@ -243,6 +243,8 @@ page ─► shim (MAIN) ─► MessagePort ─► bridge (isolated) ─► Port 
 - The bridge checks the permissions policy, because only the document knows it. Firefox does not expose it, so frames of other origins go to the native implementation there.
 - `clientDataJSON` is built in the background from the browser-reported origin, with `crossOrigin` and `topOrigin` set for frames.
 - Conditional UI: the shim starts the native conditional request alongside ours with its own `AbortController`. Whichever completes first aborts the other.
+- If the user cancels our prompt, the site gets `NotAllowedError`. A second dialog from the browser would ask somebody who has just said no. "Use another device" and declining to unlock lead to the native implementation.
+- The browser may suspend the background while a conditional request waits. The isolated half keeps the request and sends it again when a field with `webauthn` gets the focus.
 - `isConditionalMediationAvailable()` and `getClientCapabilities()` keep the native answers where present, so sites do not see capabilities appear and vanish.
 - `chrome.webAuthenticationProxy` was rejected: it is built for remote desktops, takes over all requests, allows one extension at a time and has no conditional or per-request native fallback.
 

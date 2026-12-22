@@ -84,9 +84,9 @@
 ## 7. Passkeys
 
 - [x] 7.1 [MASTER-ONLY] Implement the MAIN-world shim, single handshake, native capture and all fallback paths in `entrypoints/webauthn-{main,bridge}.ts` and `src/webauthn/{bridge,channel}.ts`. Verify: `pnpm test:e2e --grep webauthn-shim && pnpm size`.
-- [ ] 7.2 [MASTER-ONLY] Implement background handling: origin and `rpId` checks, permissions policy, client data, `user_verified` (needs CR-6), create rules and persist-before-return. Verify: `pnpm vitest run webauthn` with an independent relying-party verifier.
-- [ ] 7.3 [MASTER-ONLY] Implement conditional sign-in in the inline menu with parallel native request, plus opt-in conditional creation. Verify: `pnpm test:e2e --grep conditional`.
-- [ ] 7.4 [DELEGATE: pi-deepseek] Build the passkey prompt window (create, choose, verify, use another device) over the 7.2 API. Files: `src/ui/passkey/{Create,Choose,Verify}.tsx`, `test/vitest/passkey-ui.test.tsx`. Verify: `pnpm vitest run passkey-ui`.
+- [x] 7.2 [MASTER-ONLY] Implement background handling: origin and `rpId` checks, permissions policy, client data, `user_verified` (needs CR-6), create rules and persist-before-return. Verify: `pnpm vitest run webauthn` with an independent relying-party verifier.
+- [x] 7.3 [MASTER-ONLY] Implement conditional sign-in in the inline menu with parallel native request, plus opt-in conditional creation. Verify: `pnpm test:e2e --grep conditional`.
+- [x] 7.4 [DELEGATE: pi-deepseek] Build the passkey prompt window (create, choose, verify, use another device) over the 7.2 API. Files: `src/ui/passkey/{Create,Choose,Verify}.tsx`, `test/vitest/passkey-ui.test.tsx`. Verify: `pnpm vitest run passkey-ui`.
 - [ ] 7.5 [DELEGATE: pi-deepseek] Add 12 WebAuthn fixtures with a local relying party: create, get, conditional, abort, exclude, frame policy, related origin, public-suffix `rpId` and non-publicKey calls. Files: `test/fixtures/webauthn/{ceremonies,edge}.fixture.ts`, `test/mock-server/rp.ts`. Verify: `pnpm corpus:check --allow-incomplete && pnpm test:e2e --grep webauthn`.
 
 ## 8. Desktop Bridge and Agent Fill
