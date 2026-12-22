@@ -13,11 +13,15 @@ The extension SHALL communicate with the desktop only through the native messagi
 - **THEN** the extension shows installation guidance and all other features keep working
 
 ### Requirement: Verified Pairing
-Before exchanging anything but handshake messages, the extension and desktop SHALL complete a mutual hybrid post-quantum handshake, show the same five-word fingerprint in both applications, and require confirmation in both. The peer identity MUST be pinned. The native host MUST relay only encrypted frames after the handshake.
+Before exchanging anything but handshake messages, the extension and desktop SHALL complete a mutual hybrid post-quantum handshake, show the same five-word fingerprint in both applications, and require confirmation in both. The peer identity MUST be pinned. A pairing MUST use only one handshake: if it fails, only the user can start another. The native host MUST relay only encrypted frames after the handshake.
 
 #### Scenario: Successful pairing
 - **WHEN** the user confirms that the five words match in both applications
 - **THEN** both sides pin the peer's identity and later connections need no confirmation
+
+#### Scenario: Handshake fails while pairing
+- **WHEN** the handshake of a pairing fails or its connection closes
+- **THEN** the pairing ends and the extension does not try again on its own
 
 #### Scenario: Peer identity changes
 - **WHEN** a paired desktop presents a different identity key
