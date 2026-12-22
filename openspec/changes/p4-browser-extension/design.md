@@ -11,6 +11,7 @@ pk-extension/
 │   ├── background/               # sole owner of WASM, session, sync, policy, bridge
 │   ├── content/                  # vanilla TS, isolated world, <= 30 KB gz
 │   ├── webauthn-main.ts          # MAIN world shim, <= 3 KB gz (Chromium, Firefox)
+│   ├── webauthn-bridge.ts        # isolated half of the shim, <= 2 KB gz (Chromium, Firefox)
 │   ├── menu/  notice/            # extension-origin frames (SolidJS)
 │   ├── popup/  sidepanel/  options/
 │   └── offscreen/                # Chromium clipboard only
@@ -67,7 +68,7 @@ Sender class is computed in the background from `sender.id`, `sender.url`, `send
 ### 3. Permissions and script registration
 
 - Manifest: `storage`, `alarms`, `scripting`, `activeTab`, `contextMenus`, `clipboardWrite`, plus `idle`, `offscreen` and `sidePanel` on Chromium. `optional_permissions`: `nativeMessaging`, `clipboardRead`. `optional_host_permissions`: `https://*/*`, `http://*/*`.
-- No static content scripts. Full mode calls `scripting.registerContentScripts` for `content` (isolated, `document_idle`, all frames, `matchOriginAsFallback`) and `webauthn-main` (`MAIN`, `document_start`). Registration is reconciled on install, startup and `permissions.onRemoved`.
+- No static content scripts. Full mode calls `scripting.registerContentScripts` for `content` (isolated, `document_idle`, all frames, `matchOriginAsFallback`), `webauthn-bridge` (isolated, `document_start`) and `webauthn-main` (`MAIN`, `document_start`). Registration is reconciled on install, startup and `permissions.onRemoved`.
 - The `pk-server` origin is requested as its own host permission during onboarding, so sync works in minimal mode without general site access.
 - `activeTab` does not cover cross-origin frames. Minimal mode therefore fills the top document and same-origin frames only, and the UI says so.
 - `idle` reports `locked` only on Chromium. Firefox reports just `idle`, and Safari has no such API. There only the inactivity deadline applies, and the options page states this.
@@ -232,12 +233,14 @@ All seven cross-repo contracts below have been **accepted and incorporated** int
 ### 13. Passkeys
 
 ```text
-page ─► shim (MAIN) ─► MessagePort ─► content (isolated) ─► Port ─► background ─► WASM
+page ─► shim (MAIN) ─► MessagePort ─► bridge (isolated) ─► Port ─► background ─► WASM
           │ saved native create/get                          │ origin from sender, PSL check
           └◄────────── fallback on refusal, timeout, dead context ┘ prompt in extension UI
 ```
 
 - The shim captures `navigator.credentials.create/get`, `AbortController` and `Promise` at `document_start` and replaces only the two methods. One `MessageChannel` handshake is accepted per document. The handshake is **not a secret**: a page that hijacks it only impersonates itself.
+- The isolated half is a script of its own, not part of `content`: sites ask for passkeys while they load, before `document_idle`, and `content` has no room left. The handshake waits for the first request, so other pages see no message.
+- The bridge checks the permissions policy, because only the document knows it. Firefox does not expose it, so frames of other origins go to the native implementation there.
 - `clientDataJSON` is built in the background from the browser-reported origin, with `crossOrigin` and `topOrigin` set for frames.
 - Conditional UI: the shim starts the native conditional request alongside ours with its own `AbortController`. Whichever completes first aborts the other.
 - `isConditionalMediationAvailable()` and `getClientCapabilities()` keep the native answers where present, so sites do not see capabilities appear and vanish.
