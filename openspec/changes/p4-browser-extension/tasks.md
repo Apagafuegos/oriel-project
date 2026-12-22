@@ -46,7 +46,7 @@
 - [x] 4.6 [DELEGATE: vibe-deepseek] In a session that never sees engine code, write 36 holdout plain fixtures from the spec covering all 13 languages, in 3 calls of 12. Files: `test/holdout/{latin,slavic-turkic,cjk}.fixture.ts`. Verify: `pnpm corpus:check --allow-incomplete --holdout`.
 - [x] 4.7 [MASTER-ONLY] Implement `src/engine/{signals,classify,group,intent}.ts` with vetoes, grouping, `explain()` and closed Shadow DOM resolution, on the `pk-design` lexicon. Verify: `pnpm vitest run classify --browser && pnpm vectors` with score equality on all conformance vectors.
 - [x] 4.8 [MASTER-ONLY] Implement the detection lifecycle `src/engine/lifecycle.ts`: startup probe, focus activation, scoped throttled observer, router handling and teardown. Verify: `pnpm vitest run lifecycle --browser`, including zero observers after 30 s idle and the 200-cycle leak check.
-- [ ] 4.9 [MASTER-ONLY] Tune weights and lexicon through reviewed `pk-design` changes until the visible corpus meets the overall and per-language thresholds. Verify: `pnpm corpus:score --gate`.
+- [x] 4.9 [MASTER-ONLY] Tune weights and lexicon through reviewed `pk-design` changes until the visible corpus meets the overall and per-language thresholds. Verify: `pnpm corpus:score --gate`.
 
 ## 5. Targeting, Filling and Menu Security
 
@@ -67,17 +67,17 @@
 
 ## 6. Flows and Item Types
 
-- [ ] 6.1 [MASTER-ONLY] Implement identifier-first continuation in `src/engine/continuation.ts` (tab, item, origin, 120 s, once per step). Verify: `pnpm vitest run continuation && pnpm test:e2e --grep continuation`.
-- [ ] 6.2 [DELEGATE: vibe-deepseek] Add 18 single-page and multi-step fixtures in 3 batches: identifier-first, late insertion, re-render, redirects, failed sign-in and router changes. Files: `test/fixtures/flow/{steps,rerender,save}.fixture.ts`. Verify: `pnpm corpus:check --allow-incomplete`.
-- [ ] 6.3 [MASTER-ONLY] Implement save detection and bounded candidate storage in `src/engine/save-detect.ts` and `src/vault/candidates.ts`. Verify: `pnpm vitest run save && pnpm test:e2e --grep save`, including expiry, lock and tab-close deletion.
-- [ ] 6.4 [DELEGATE: pi-deepseek] Build the save and update notice UI in `entrypoints/notice/` on the 5.6 host, with edit, never-save and unlock-then-save. Files: `entrypoints/notice/{index.html,App.tsx}`, `test/vitest/notice.test.tsx`. Verify: `pnpm vitest run notice && pnpm test:e2e --grep notice`.
-- [ ] 6.5 [DELEGATE: pi-deepseek] Implement in-field generation: parse `passwordrules` and limits, write encrypted history before filling, fill new and confirmation fields. Files: `src/engine/generate.ts`, `src/vault/generator-history.ts`, `test/vitest/generate.test.ts`. Verify: `pnpm vitest run generate`, including the crash-recovery order check.
-- [ ] 6.6 [DELEGATE: pi-deepseek] Implement TOTP fill with near-expiry handling and optional auto-copy. Files: `src/engine/totp.ts`, `test/vitest/totp.test.ts`. Verify: `pnpm vitest run totp`.
-- [ ] 6.7 [DELEGATE: pi-deepseek] Implement card and identity value formatting (expiry formats, month and country tables, name splitting) as pure functions. Files: `src/engine/format/{card,identity}.ts`, `test/vitest/format.test.ts`. Verify: `pnpm vitest run format`.
-- [ ] 6.8 [MASTER-ONLY] Implement split-frame card filling and the cross-site confirmation window. Verify: `pnpm test:e2e --grep "card-frames|cross-site-confirm"`.
-- [ ] 6.9 [DELEGATE: pi-deepseek] Implement custom fields, API-key filling, per-site disable and field-kind overrides through the context menu. Files: `src/engine/{custom-fields,overrides}.ts`, `src/vault/site-settings.ts`, `test/vitest/overrides.test.ts`. Verify: `pnpm vitest run overrides`, including that overrides cannot bypass 5.1 and 5.2.
-- [ ] 6.10 [DELEGATE: pi-deepseek] Implement the quirks interpreter over the `pk-design` schema. Files: `src/engine/quirks.ts`, `test/vitest/quirks.test.ts`. Verify: `pnpm vitest run quirks`.
-- [ ] 6.11 [DELEGATE: pi-deepseek] Implement the fill commands: keyboard shortcut with best-match choice, context menu and popup fill, with partial-result notices. Files: `src/engine/commands.ts`, `src/ui/FillResult.tsx`, `test/vitest/commands.test.ts`. Verify: `pnpm vitest run commands && pnpm test:e2e --grep shortcut`.
+- [x] 6.1 [MASTER-ONLY] Implement identifier-first continuation in `src/engine/continuation.ts` (tab, item, origin, 120 s, once per step). Verify: `pnpm vitest run continuation && pnpm test:e2e --grep continuation`.
+- [x] 6.2 [DELEGATE: vibe-deepseek] Add 18 single-page and multi-step fixtures in 3 batches: identifier-first, late insertion, re-render, redirects, failed sign-in and router changes. Files: `test/fixtures/flow/{steps,rerender,save}.fixture.ts`. Verify: `pnpm corpus:check --allow-incomplete`.
+- [x] 6.3 [MASTER-ONLY] Implement save detection and bounded candidate storage in `src/engine/save-detect.ts` and `src/vault/candidates.ts`. Verify: `pnpm vitest run save && pnpm test:e2e --grep save`, including expiry, lock and tab-close deletion.
+- [x] 6.4 [DELEGATE: pi-deepseek] Build the save and update notice UI in `entrypoints/notice/` on the 5.6 host, with edit, never-save and unlock-then-save. Files: `entrypoints/notice/{index.html,App.tsx}`, `test/vitest/notice.test.tsx`. Verify: `pnpm vitest run notice && pnpm test:e2e --grep notice`.
+- [x] 6.5 [DELEGATE: pi-deepseek] Implement in-field generation: parse `passwordrules` and limits, write encrypted history before filling, fill new and confirmation fields. Files: `src/engine/generate.ts`, `src/vault/generator-history.ts`, `test/vitest/generate.test.ts`. Verify: `pnpm vitest run generate`, including the crash-recovery order check.
+- [x] 6.6 [DELEGATE: pi-deepseek] Implement TOTP fill with near-expiry handling and optional auto-copy. Files: `src/engine/totp.ts`, `test/vitest/totp.test.ts`. Verify: `pnpm vitest run totp`.
+- [x] 6.7 [DELEGATE: pi-deepseek] Implement card and identity value formatting (expiry formats, month and country tables, name splitting) as pure functions. Files: `src/engine/format/{card,identity}.ts`, `test/vitest/format.test.ts`. Verify: `pnpm vitest run format`.
+- [x] 6.8 [MASTER-ONLY] Implement split-frame card filling and the cross-site confirmation window. Verify: `pnpm test:e2e --grep "card-frames|cross-site-confirm"`.
+- [x] 6.9 [DELEGATE: pi-deepseek] Implement custom fields, API-key filling, per-site disable and field-kind overrides through the context menu. Files: `src/engine/{custom-fields,overrides}.ts`, `src/vault/site-settings.ts`, `test/vitest/overrides.test.ts`. Verify: `pnpm vitest run overrides`, including that overrides cannot bypass 5.1 and 5.2.
+- [x] 6.10 [DELEGATE: pi-deepseek] Implement the quirks interpreter over the `pk-design` schema. Files: `src/engine/quirks.ts`, `test/vitest/quirks.test.ts`. Verify: `pnpm vitest run quirks`.
+- [x] 6.11 [DELEGATE: pi-deepseek] Implement the fill commands: keyboard shortcut with best-match choice, context menu and popup fill, with partial-result notices. Files: `src/engine/commands.ts`, `src/ui/FillResult.tsx`, `test/vitest/commands.test.ts`. Verify: `pnpm vitest run commands && pnpm test:e2e --grep shortcut`.
 
 ## 7. Passkeys
 
