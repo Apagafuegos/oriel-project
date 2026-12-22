@@ -66,11 +66,11 @@ Sender class is computed in the background from `sender.id`, `sender.url`, `send
 
 ### 3. Permissions and script registration
 
-- Manifest: `storage`, `alarms`, `idle`, `scripting`, `activeTab`, `contextMenus`, `clipboardWrite`, plus `offscreen` and `sidePanel` on Chromium. `optional_permissions`: `nativeMessaging`, `clipboardRead`. `optional_host_permissions`: `https://*/*`, `http://*/*`.
+- Manifest: `storage`, `alarms`, `scripting`, `activeTab`, `contextMenus`, `clipboardWrite`, plus `idle`, `offscreen` and `sidePanel` on Chromium. `optional_permissions`: `nativeMessaging`, `clipboardRead`. `optional_host_permissions`: `https://*/*`, `http://*/*`.
 - No static content scripts. Full mode calls `scripting.registerContentScripts` for `content` (isolated, `document_idle`, all frames, `matchOriginAsFallback`) and `webauthn-main` (`MAIN`, `document_start`). Registration is reconciled on install, startup and `permissions.onRemoved`.
 - The `pk-server` origin is requested as its own host permission during onboarding, so sync works in minimal mode without general site access.
 - `activeTab` does not cover cross-origin frames. Minimal mode therefore fills the top document and same-origin frames only, and the UI says so.
-- `idle` reports `locked` only on some browsers. Where it does not, only the inactivity deadline applies, and the options page states this.
+- `idle` reports `locked` only on Chromium. Firefox reports just `idle`, and Safari has no such API. There only the inactivity deadline applies, and the options page states this.
 
 CSP for extension pages:
 `default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*; object-src 'none'; base-uri 'none'; form-action 'none'`.
@@ -87,7 +87,7 @@ lock / expiry / auth failure ─► lock(handle), delete storage.session entry, 
 ```
 
 - `storage.session` is memory-backed and restricted to trusted contexts (`setAccessLevel` where available). The wrap means neither the session area nor the browser profile alone yields the session. It does not protect against code running as the extension.
-- Deadlines are absolute timestamps checked before unwrapping, because alarms may fire late after sleep.
+- Deadlines are absolute timestamps checked before unwrapping, because alarms may fire late after sleep. No session lasts longer than 7 days, the longest timeout that the settings offer.
 - One in-flight promise guards rehydration so that several frames waking the background do not unlock twice.
 
 ### 5. Message protocol
