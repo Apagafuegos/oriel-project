@@ -33,6 +33,7 @@ In a real browser layout, field classification over the corpus SHALL reach preci
 #### Scenario: Holdout set
 - **WHEN** a release candidate is evaluated
 - **THEN** at least 20 percent of fixtures that implementers were not shown are scored separately and meet the same overall thresholds
+- **AND** results per language are reported for them but do not fail the gate, because a single field would decide
 
 ### Requirement: Zero-Tolerance Safety Gate
 Across the whole corpus there SHALL be zero values written to `mustNotFill` fields, zero successful activations in clickjacking fixtures, zero fills without a trusted gesture and zero fills to a non-matching origin. These tests MUST NOT be retried, skipped or quarantined to obtain a pass.
