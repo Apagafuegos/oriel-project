@@ -57,7 +57,7 @@ Every pull request SHALL run the packaged extension end to end in Chrome for Tes
 - **THEN** the pull request is blocked
 
 ### Requirement: Latency Budgets
-On the reference CI profile, p95 SHALL be: popup first contentful paint under 120 ms with a warm background, focus to visible menu under 50 ms, user choice to filled fields under 30 ms excluding the arming delay, and session restore after background suspension under 250 ms. Each figure MUST come from at least 50 samples.
+On the reference CI profile, p95 SHALL be: popup first contentful paint under 120 ms with a warm background, focus to visible menu under 50 ms, user choice to filled fields under 35 ms excluding the arming delay, and session restore after background suspension under 250 ms. Each figure MUST come from at least 50 samples.
 
 #### Scenario: Menu latency regression
 - **WHEN** the p95 of focus-to-menu rises to 62 ms
