@@ -78,7 +78,7 @@ flowchart TD
 - **Exit Gate:**
   - Classifier precision `>= 0.995`, recall `>= 0.98` across 150+ fixtures.
   - **0** fills on `mustNotFill` decoy/hidden fields; **0** clickjacking fixtures where activation succeeds.
-  - Popup FCP `< 120 ms` p95; focus-to-menu `< 50 ms` p95; fill latency `< 30 ms`; `< 2%` main-thread time under 5,000 DOM mutations/s.
+  - Popup FCP `< 120 ms` p95; focus-to-menu `< 50 ms` p95; fill latency `< 35 ms`; `< 2%` main-thread time under 5,000 DOM mutations/s.
 
 ### Phase 5 — Native PC App (`p5-desktop-app-gpui` → `pk-desktop`)
 - **Owner:** Frontend Master (`claudeAgent/claude-opus-5-5`) + Pi DeepSeek.

@@ -11,6 +11,7 @@ pk-extension/
 │   ├── background/               # sole owner of WASM, session, sync, policy, bridge
 │   ├── content/                  # vanilla TS, isolated world, <= 30 KB gz
 │   ├── webauthn-main.ts          # MAIN world shim, <= 3 KB gz (Chromium, Firefox)
+│   ├── webauthn-bridge.ts        # isolated half of the shim, <= 2 KB gz (Chromium, Firefox)
 │   ├── menu/  notice/            # extension-origin frames (SolidJS)
 │   ├── popup/  sidepanel/  options/
 │   └── offscreen/                # Chromium clipboard only
@@ -67,7 +68,7 @@ Sender class is computed in the background from `sender.id`, `sender.url`, `send
 ### 3. Permissions and script registration
 
 - Manifest: `storage`, `alarms`, `scripting`, `activeTab`, `contextMenus`, `clipboardWrite`, plus `idle`, `offscreen` and `sidePanel` on Chromium. `optional_permissions`: `nativeMessaging`, `clipboardRead`. `optional_host_permissions`: `https://*/*`, `http://*/*`.
-- No static content scripts. Full mode calls `scripting.registerContentScripts` for `content` (isolated, `document_idle`, all frames, `matchOriginAsFallback`) and `webauthn-main` (`MAIN`, `document_start`). Registration is reconciled on install, startup and `permissions.onRemoved`.
+- No static content scripts. Full mode calls `scripting.registerContentScripts` for `content` (isolated, `document_idle`, all frames, `matchOriginAsFallback`), `webauthn-bridge` (isolated, `document_start`) and `webauthn-main` (`MAIN`, `document_start`). Registration is reconciled on install, startup and `permissions.onRemoved`.
 - The `pk-server` origin is requested as its own host permission during onboarding, so sync works in minimal mode without general site access.
 - `activeTab` does not cover cross-origin frames. Minimal mode therefore fills the top document and same-origin frames only, and the UI says so.
 - `idle` reports `locked` only on Chromium. Firefox reports just `idle`, and Safari has no such API. There only the inactivity deadline applies, and the options page states this.
@@ -227,19 +228,34 @@ All seven cross-repo contracts below have been **accepted and incorporated** int
 | CR-6 | `@pk/core-wasm` & `pk-domain` | Explicit `user_verified: bool` input on `webauthn_create` and `webauthn_get` controlling the `UV` bit | 7.x | Settled in `p1` |
 | CR-7 | `pk-server` | Single-use 30 s device-bound WebSocket ticket via `POST /api/v1/sync/ws-ticket` -> `GET /api/v1/sync/ws?ticket=<opaque>` | 2.7 | Settled in `p2` |
 
+Four more came up while the bridge and agent fills were built. **None is agreed yet**; they need the Backend Master:
+
+| # | Provided by | Contract | Until then |
+|---|---|---|---|
+| CR-8 | `pk-ipc-proto`, `@pk/core-wasm`, `p5` | A public key in `unlock/request`, and a session in `unlock/response` that is sealed to it, as the spec requires | Only the channel protects the session. Its keys are new for each connection, and the native host cannot read it. 8.4 stays open |
+| CR-9 | `pk-core`, `p5` | A commitment in the pairing handshake, or a longer fingerprint. Five words from a list of 64 are only 30 bits, and message 3 can be varied until the words match, so an attacker in the middle can look for a match within the five minutes of a pairing | High risk while pairing with an attacker on the machine or in the native host. Must be fixed before release |
+| CR-10 | `pk-domain`, `p7` | In a grant: whether `fill-only` is allowed, and whether a browser under automation is forbidden. Also confirm that the **desktop app** signs grants with the identity key that the pairing pins, and not the agent with its own | `fill-only` is always refused, `AutomationControlled` never happens, and grants of any other key are refused |
+| CR-11 | `pk-ipc-proto` | `request_id` in `agent/fill-result`, and a message that says that the user has stopped all agents | Answers come in the order of the requests, and the desktop app learns of the stop from the next `PolicyDenied`. The spec's "the desktop is informed" is met only in that way |
+
+`pk-server` has the audit endpoint for agents, but its router is not mounted yet. Entries wait on the device.
+
 **Why CR-3 matters:** `p1` describes the Noise channel between desktop, native host and agent. If it ends at the native host, that process sees the unlocked session in plaintext, and the five words cannot vouch for the extension. The design needs the extension to be the endpoint and the host to be a relay. Fallback if CR-3 is refused: unlock-with-desktop and agent fill are deferred; launcher open-and-fill, which carries no secret, still ships.
 
 ### 13. Passkeys
 
 ```text
-page ─► shim (MAIN) ─► MessagePort ─► content (isolated) ─► Port ─► background ─► WASM
+page ─► shim (MAIN) ─► MessagePort ─► bridge (isolated) ─► Port ─► background ─► WASM
           │ saved native create/get                          │ origin from sender, PSL check
           └◄────────── fallback on refusal, timeout, dead context ┘ prompt in extension UI
 ```
 
 - The shim captures `navigator.credentials.create/get`, `AbortController` and `Promise` at `document_start` and replaces only the two methods. One `MessageChannel` handshake is accepted per document. The handshake is **not a secret**: a page that hijacks it only impersonates itself.
+- The isolated half is a script of its own, not part of `content`: sites ask for passkeys while they load, before `document_idle`, and `content` has no room left. The handshake waits for the first request, so other pages see no message.
+- The bridge checks the permissions policy, because only the document knows it. Firefox does not expose it, so frames of other origins go to the native implementation there.
 - `clientDataJSON` is built in the background from the browser-reported origin, with `crossOrigin` and `topOrigin` set for frames.
 - Conditional UI: the shim starts the native conditional request alongside ours with its own `AbortController`. Whichever completes first aborts the other.
+- If the user cancels our prompt, the site gets `NotAllowedError`. A second dialog from the browser would ask somebody who has just said no. "Use another device" and declining to unlock lead to the native implementation.
+- The browser may suspend the background while a conditional request waits. The isolated half keeps the request and sends it again when a field with `webauthn` gets the focus.
 - `isConditionalMediationAvailable()` and `getClientCapabilities()` keep the native answers where present, so sites do not see capabilities appear and vanish.
 - `chrome.webAuthenticationProxy` was rejected: it is built for remote desktops, takes over all requests, allows one extension at a time and has no conditional or per-request native fallback.
 
@@ -261,6 +277,12 @@ type AgentFillResult =
 ```
 
 Order of checks: channel → grant signature and expiry → operation and item scope → use counter → tab → frame origin against `allowed_etld1` **and** the item's rules → notice visible → prepare → decrypt → fill → submit → clear after 2 s → audit. The extension verifies the grant itself; the desktop's approval is necessary but not sufficient.
+
+- Submitting and clearing run in a function that the background puts into the page only for an agent fill. The content script has no room left and would carry it on every page.
+- An agent never gets an item that asks for the master password. Asking the user in the name of an agent would teach them to type it on request.
+- The notice has to prove that it is visible before anything is decrypted, so a fill works only in a tab that is in front. Firefox and Safari can prove only that it lies within the page.
+- The page title in a result is from before the fill, so the page cannot put a value into it.
+- "Open and fill" needs access to all sites. In the minimal mode the page opens, and the user fills it from the toolbar button.
 
 **Limitation, stated to users:** once a value is in an input, any script in that page can read it. An agent that also drives the browser with script evaluation or DevTools can do the same. Fill-and-submit shortens the window; it does not close it. `navigator.webdriver` detects declared automation only and is treated as a hint.
 

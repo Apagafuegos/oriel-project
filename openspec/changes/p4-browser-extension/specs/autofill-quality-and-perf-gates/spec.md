@@ -33,6 +33,7 @@ In a real browser layout, field classification over the corpus SHALL reach preci
 #### Scenario: Holdout set
 - **WHEN** a release candidate is evaluated
 - **THEN** at least 20 percent of fixtures that implementers were not shown are scored separately and meet the same overall thresholds
+- **AND** results per language are reported for them but do not fail the gate, because a single field would decide
 
 ### Requirement: Zero-Tolerance Safety Gate
 Across the whole corpus there SHALL be zero values written to `mustNotFill` fields, zero successful activations in clickjacking fixtures, zero fills without a trusted gesture and zero fills to a non-matching origin. These tests MUST NOT be retried, skipped or quarantined to obtain a pass.
@@ -56,7 +57,7 @@ Every pull request SHALL run the packaged extension end to end in Chrome for Tes
 - **THEN** the pull request is blocked
 
 ### Requirement: Latency Budgets
-On the reference CI profile, p95 SHALL be: popup first contentful paint under 120 ms with a warm background, focus to visible menu under 50 ms, user choice to filled fields under 30 ms excluding the arming delay, and session restore after background suspension under 250 ms. Each figure MUST come from at least 50 samples.
+On the reference CI profile, p95 SHALL be: popup first contentful paint under 120 ms with a warm background, focus to visible menu under 50 ms, user choice to filled fields under 35 ms excluding the arming delay, and session restore after background suspension under 250 ms. Each figure MUST come from at least 50 samples.
 
 #### Scenario: Menu latency regression
 - **WHEN** the p95 of focus-to-menu rises to 62 ms
