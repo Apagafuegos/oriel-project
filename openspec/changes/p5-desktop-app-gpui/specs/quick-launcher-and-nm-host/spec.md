@@ -90,7 +90,7 @@ Pairing SHALL require a mutual hybrid post-quantum handshake with the extension 
 - **THEN** its connection closes and later requests fail with `UntrustedPeer`
 
 ### Requirement: Browser Unlock Requests
-For an unlock request from a paired extension, the desktop SHALL ask for biometric or password approval naming the browser, unless it is unlocked and automatic approval was chosen for that browser. The session MUST be sealed to the `response_key` of that request. Requests MUST be limited to one prompt at a time and three per minute.
+For an unlock request from a paired extension, the desktop SHALL ask for biometric or password approval naming the browser, unless it is unlocked and automatic approval was chosen for that browser. The session MUST be sealed to the `response_key` of that request, and the answer MUST name its account in `account_id`. Requests MUST be limited to one prompt at a time and three per minute.
 
 #### Scenario: Prompt flooding
 - **WHEN** a paired extension sends 20 unlock requests in 10 seconds
