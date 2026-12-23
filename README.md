@@ -37,3 +37,7 @@ A self-hosted, zero-knowledge, post-quantum, feature-complete replacement for Bi
 openspec list
 openspec validate --all
 ```
+
+## License
+
+[MIT](LICENSE). Parts by others keep their own licenses.
