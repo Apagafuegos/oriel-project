@@ -99,6 +99,8 @@
 - [x] 8.6 [MASTER-ONLY] Implement `agent/fill` in `src/agent/`: grant verification (needs CR-4), ordered checks, policies, clear after 2 s, visible notice requirement, stop control and secret-free results. Verify: `pnpm vitest run agent-fill && pnpm test:e2e --grep agent-fill`, with one test per error code and a scan of results and logs for filled values.
 - [x] 8.7 [MASTER-ONLY] Write the agent-fill limitation text, the acknowledgement step and `docs/agent-fill.md`. Verify: `pnpm test:e2e --grep agent-consent`.
 
+- [x] 8.8 [MASTER-ONLY] Implement account creation, master password change, two-step sign-in and devices in `src/vault/account.ts` and `src/ui/` (needs `pk-core` v0.4.0 and `p2` 2.3). Verify: `pnpm vitest run auth account-ui onboarding`, and `PK_SERVER_URL=… pnpm vitest run real-server` against a `pk-server`.
+
 ## 9. Release Gates
 
 - [x] 9.1 [DELEGATE: pi-deepseek] Implement the performance harness: popup paint, focus-to-menu (first and warm), fill, rehydration, mutation storm and heap, with at least 50 samples each. Files: `test/perf/{latency,load}.spec.ts`, `test/perf/report.ts`. Verify: `pnpm perf --gate`.

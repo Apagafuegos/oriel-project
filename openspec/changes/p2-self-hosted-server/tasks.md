@@ -13,6 +13,10 @@
 - [ ] 2.1 [MASTER-ONLY] Implement hybrid `OPAQUE + ML-KEM-768` registration/login endpoints with non-enumerable fake-record padding for unknown emails, short-lived signed access tokens, and rotating refresh token family revocation. Verify: `cargo test -- auth`.
 - [ ] 2.2 [MASTER-ONLY] Implement account MFA (TOTP + recovery codes + WebAuthn FIDO2 server verification) and sliding-window IP/account rate limiting middleware. Verify: `cargo test -- mfa rate_limit`.
 
+- [x] 2.3 [MASTER-ONLY] Implement account changes: password proof, master password change, two-step enrollment with recovery codes, device list and sign-out, optional registration. Verify: `cargo test --test account --test auth_opaque --test mfa` with `PK_TEST_POSTGRES_URL` set.
+  > Note: WebAuthn as a second factor has server-side verification only. Nobody can enroll a key yet.
+- [x] 2.4 [MASTER-ONLY] Implement scheduled backups, `pk-server backup` and `pk-server restore`. Verify: `cargo test --test backup`.
+
 ## 3. Vault Sync, WebSocket Push & Encrypted Attachments
 
 - [ ] 3.1 [DELEGATE: pi-deepseek] Implement zero-knowledge vault item/folder CRUD routes with monotonic `revision_id`, `expected_revision` optimistic concurrency (`409 Conflict`), soft-delete trash (30-day purge job), and paginated `/api/v1/sync?since=`. Verify: `cargo test -- vault sync`.
