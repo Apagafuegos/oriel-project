@@ -6,7 +6,7 @@ Define the shared icon set and localized copy catalogs so that item types, secur
 ## ADDED Requirements
 
 ### Requirement: Canonical Icon Registry
-The system SHALL maintain one registry mapping semantic icon names (for example `item.login`, `item.passkey`, `state.locked`) to a Lucide master SVG or a first-party SVG. Clients MUST reference the semantic name only, and every vault item type in the `pk-domain` schema MUST have an icon.
+The system SHALL maintain one registry mapping semantic icon names (for example `item.login`, `item.passkey`, `state.locked`) to a Lucide master SVG or a first-party SVG. Clients MUST reference the semantic name only, and every vault item type in the `oriel-domain` schema MUST have an icon.
 
 #### Scenario: Item type without an icon
 - **WHEN** the item type list gains a type that has no registry entry
@@ -43,7 +43,7 @@ Shared user-facing strings SHALL live in ICU MessageFormat catalogs with English
 
 #### Scenario: Agent-fill notice stays identical
 - **WHEN** any client shows the agent-fill notice in English
-- **THEN** the text comes from the shared key and reads "Filled by agent via PK"
+- **THEN** the text comes from the shared key and reads "Filled by agent via Oriel"
 
 ### Requirement: Locale Coverage and Fallback
 Catalogs SHALL exist for `en, es, de, fr, pt, it, nl, pl, ru, ja, zh, ko, tr`. Security-critical keys MUST be translated in every locale before release. Other missing keys SHALL fall back to English and MUST be listed in a published coverage report.

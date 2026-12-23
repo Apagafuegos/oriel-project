@@ -5,12 +5,12 @@
 Phase 6 delivers two repositories over the same Rust core. Android comes first because the user can test and publish there today; Apple follows on the same contracts. Both platforms put the most valuable feature inside a short-lived process started by the system, so the design starts from those limits.
 
 ```text
-pk-mobile-android/                         pk-apple/
+oriel-mobile-android/                         oriel-apple/
 ├── app/            Compose UI, DI         ├── PKApp/                  SwiftUI (iOS), setup UI (macOS)
 ├── core/vault/     UniFFI facade, session ├── PKCredentialProvider/   ASCredentialProviderViewController
 ├── core/security/  Keystore, PIN, prompt  ├── PKSafariExtension/      handler + unpacked pinned bundle
 ├── core/sync/      WorkManager, push      ├── Packages/PKShared/      vault facade, Keychain, matching
-├── feature/autofill/   service, classify  ├── Packages/PKDesign/      re-export of pk-design package
+├── feature/autofill/   service, classify  ├── Packages/PKDesign/      re-export of oriel-design package
 ├── feature/passkeys/   credential provider├── extension.lock          version + sha256
 └── benchmark/                             └── Tests/{Unit,Memory,UI}/
 ```
@@ -19,7 +19,7 @@ pk-mobile-android/                         pk-apple/
 
 **Goals:**
 - System sign-in flows that are fast, verified and need one biometric action.
-- No vault logic in Kotlin or Swift: storage, crypto, matching, sync state, passkey signing and import stay in `pk-core`.
+- No vault logic in Kotlin or Swift: storage, crypto, matching, sync state, passkey signing and import stay in `oriel-core`.
 - Memory and latency limits tested on physical devices.
 
 **Non-Goals:**
@@ -36,7 +36,7 @@ pk-mobile-android/                         pk-apple/
 | `minSdk 29`, `targetSdk 36` | iOS 17, macOS 14 |
 | Hilt, Coroutines, `androidx.credentials`, `androidx.autofill`, `androidx.biometric`, WorkManager, CameraX | AuthenticationServices, LocalAuthentication, SafariServices, Security |
 | ML Kit barcode (Play flavor), ZXing core (free flavor) | AVFoundation for QR |
-| `pk-core-android` AAR, checksum-verified | `PkCore.xcframework` through SwiftPM checksum |
+| `oriel-core-android` AAR, checksum-verified | `OrielCore.xcframework` through SwiftPM checksum |
 
 Dependency verification metadata is on for Gradle, and lockfiles are committed on both sides.
 
@@ -63,7 +63,7 @@ JVM and Swift strings cannot be wiped. Values cross as byte arrays and become st
 |---|---|---|
 | Biometric | AES-256-GCM, `setIsStrongBoxBacked` with fallback to TEE, authentication required per use, class 3 only, invalidated by enrollment | Unwraps the session blob through a `CryptoObject` |
 | PIN | HMAC key without user authentication, hardware-backed | `Argon2id(PIN, salt)` then keyed HMAC gives the wrapping key; the counter is written before each attempt |
-| Master password | none | Full derivation in `pk-core` |
+| Master password | none | Full derivation in `oriel-core` |
 
 - API 29 lacks `setUserAuthenticationParameters`; there the older per-use form is used with a class 3 check through `BiometricManager`.
 - The PIN counter is software state. A rooted attacker able to roll back app storage could reset it. The hardware key still ties guessing to the device, and the PIN setup screen explains that the PIN is a convenience.
@@ -105,7 +105,7 @@ Budget at steady state: Swift runtime and AuthenticationServices about 15 MB, Ru
 
 ### 8. Safari extension
 
-- `extension.lock` holds the `pk-extension` version and checksum. A build phase downloads, verifies and unpacks it; the unpacked files are never committed.
+- `extension.lock` holds the `oriel-extension` version and checksum. A build phase downloads, verifies and unpacks it; the unpacked files are never committed.
 - `SafariWebExtensionHandler` schema: `status`, `unlock/request`, `lock`. The unlock reply contains the session blob sealed to a key sent by the background page.
 - Whether a biometric prompt can be shown from the handler process differs between iOS and macOS. Task 8.2 tests this first. If the prompt cannot be shown on iOS, the extension opens the app through its URL scheme, and the app leaves a one-time sealed blob in the shared container that expires in 30 seconds.
 - WebAuthn is not intercepted; the credential provider already serves Safari.
@@ -117,7 +117,7 @@ Android: Play App Signing with an upload key held by the user; internal track fi
 ### 10. Alternatives considered
 
 - **Flutter, React Native, Kotlin Multiplatform UI:** rejected; the critical surfaces are system extensions that need native code and minimal memory.
-- **Room, Core Data or SwiftData:** rejected; `pk-store` already provides encryption, index and conflict rules, and a second schema would drift.
+- **Room, Core Data or SwiftData:** rejected; `oriel-store` already provides encryption, index and conflict rules, and a second schema would drift.
 - **Accessibility-service autofill:** rejected; excessive privileges and unreliable origin information.
 - **Separate iOS and Safari repositories:** rejected; iOS requires the Safari extension inside the app bundle.
 
@@ -127,5 +127,5 @@ Android: Play App Signing with an upload key held by the user; internal track fi
 - **Browser allowlist goes stale when certificates rotate.** *Mitigation:* reviewed at each release; an unlisted browser degrades to confirmed search instead of a wrong fill.
 - **Identity-store entries sit outside our encryption.** *Mitigation:* stated in setup, switchable, erased on sign-out.
 - **No macOS build machine or Apple membership today.** *Mitigation:* 6a does not depend on it; section 6 starts only when both exist.
-- **Provider memory creeping up with `pk-core` releases.** *Mitigation:* the memory gate runs on every `PkCore.xcframework` bump.
+- **Provider memory creeping up with `oriel-core` releases.** *Mitigation:* the memory gate runs on every `OrielCore.xcframework` bump.
 - **UnifiedPush adoption is small.** *Mitigation:* periodic sync is the baseline and push only shortens the delay.

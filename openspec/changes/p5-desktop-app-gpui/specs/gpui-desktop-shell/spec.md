@@ -13,7 +13,7 @@ The application SHALL run natively on Linux (Wayland and X11, x86_64 and aarch64
 - **THEN** it exits with a readable message naming the missing capability, and the vault file is unchanged
 
 ### Requirement: Shared Encrypted Store
-All vault data on disk SHALL be held only in the shared encrypted store from `pk-core`. The application MUST NOT write item names, URLs, search terms or secrets to configuration, logs, window titles, crash reports or temporary files.
+All vault data on disk SHALL be held only in the shared encrypted store from `oriel-core`. The application MUST NOT write item names, URLs, search terms or secrets to configuration, logs, window titles, crash reports or temporary files.
 
 #### Scenario: Disk inspection after use
 - **WHEN** a test vault with marker strings is used for search, edit, copy, import and lock

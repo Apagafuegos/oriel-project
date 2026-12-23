@@ -2,14 +2,14 @@
 
 ## Why
 
-Password Keeper (`pk`) ships five client surfaces in four languages (TypeScript, Rust, Kotlin, Swift). Without one versioned source for colors, type, icons, copy and autofill vocabulary, each client re-derives them: contrast regresses silently, and the extension and Android classify the same login form differently. This change creates that source before any client UI is built.
+Oriel (`oriel`) ships five client surfaces in four languages (TypeScript, Rust, Kotlin, Swift). Without one versioned source for colors, type, icons, copy and autofill vocabulary, each client re-derives them: contrast regresses silently, and the extension and Android classify the same login form differently. This change creates that source before any client UI is built.
 
-**Target repository:** `pk-design` (independent repository, no monorepo). **Owner:** Frontend Master (`claudeAgent/claude-opus-5-5`). **Priority phase:** 3 (may overlap late Phase 2).
+**Target repository:** `oriel-design` (independent repository, no monorepo). **Owner:** Frontend Master (`claudeAgent/claude-opus-5-5`). **Priority phase:** 3 (may overlap late Phase 2).
 
 ## What Changes
 
-- Introduce the **`pk-design`** repository publishing data and generated constants only (no UI components, no runtime framework).
-- **Tokens:** W3C DTCG JSON for color, typography, spacing, radii, elevation, motion and z-order, in light, dark and high-contrast modes. Green palette anchored on `#16a34a`, with every declared foreground/background pair contrast-checked in CI.
+- Introduce the **`oriel-design`** repository publishing data and generated constants only (no UI components, no runtime framework).
+- **Tokens:** W3C DTCG JSON for color, typography, spacing, radii, elevation, motion and z-order, in light, dark and high-contrast modes. Slate-blue palette anchored on `#1e4258`, with every declared foreground/background pair contrast-checked in CI.
 - **Generated outputs:** Style Dictionary v4 emits CSS custom properties, TypeScript, Rust, Kotlin and Swift, with a drift gate that fails when committed outputs differ from a clean regeneration.
 - **Icons:** one Lucide-based master set converted to an SVG sprite, GPUI-embeddable SVGs, Android VectorDrawables and an SF Symbols map.
 - **Copy:** shared ICU-style message catalogs for terms that must read identically on every client (security prompts, item types, error names).
@@ -28,7 +28,7 @@ Password Keeper (`pk`) ships five client surfaces in four languages (TypeScript,
 
 ## Impact
 
-- New repository `pk-design`, publishing: `@pk/design-tokens`, `@pk/icons`, `@pk/i18n` and `@pk/autofill-lexicon` (npm), `pk-theme` (Rust crate), `pk-design-android` (Maven) and `PkDesign` (SwiftPM), all from one SemVer tag with SHA-256 checksums.
-- Consumers `pk-extension`, `pk-desktop`, `pk-mobile-android` and `pk-apple` pin an exact version and checksum.
-- No dependency on `pk-core` code; field-kind names must stay aligned with the `pk-domain` item schema (`p1-core-crypto-protocol`).
+- New repository `oriel-design`, publishing: `@oriel/design-tokens`, `@oriel/icons`, `@oriel/i18n` and `@oriel/autofill-lexicon` (npm), `oriel-theme` (Rust crate), `oriel-design-android` (Maven) and `OrielDesign` (SwiftPM), all from one SemVer tag with SHA-256 checksums.
+- Consumers `oriel-extension`, `oriel-desktop`, `oriel-mobile-android` and `oriel-apple` pin an exact version and checksum.
+- No dependency on `oriel-core` code; field-kind names must stay aligned with the `oriel-domain` item schema (`p1-core-crypto-protocol`).
 - Blocks `p4-browser-extension` milestone M4.2 (lexicon) and the first UI task of `p5` and `p6`.

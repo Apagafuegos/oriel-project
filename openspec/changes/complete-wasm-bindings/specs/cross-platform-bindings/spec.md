@@ -1,10 +1,10 @@
 ## MODIFIED Requirements
 
 ### Requirement: WASM Async Vault Operations
-`pk-wasm` SHALL expose async Promise-returning functions for expensive operations (`unlock_with_password`, `create_unlock_record`, `opaque_register_start/finish`, `opaque_login_start/finish/confirm`, `unlock_with_account_wrap`, bulk `decrypt_item_summaries`, and Bitwarden JSON/CSV import). Each call runs on the calling thread, so callers MUST split bulk work into chunks to keep a service worker responsive. A bulk call MUST return the good items and name the ones that failed.
+`oriel-wasm` SHALL expose async Promise-returning functions for expensive operations (`unlock_with_password`, `create_unlock_record`, `opaque_register_start/finish`, `opaque_login_start/finish/confirm`, `unlock_with_account_wrap`, bulk `decrypt_item_summaries`, and Bitwarden JSON/CSV import). Each call runs on the calling thread, so callers MUST split bulk work into chunks to keep a service worker responsive. A bulk call MUST return the good items and name the ones that failed.
 
 #### Scenario: Service worker OPAQUE login and bulk decrypt complete without OOM
-- **WHEN** `opaque_login_start/finish/confirm`, `unlock_with_account_wrap` and bulk vault summary decryption run inside a headless Chromium MV3 service worker via `@pk/core-wasm`
+- **WHEN** `opaque_login_start/finish/confirm`, `unlock_with_account_wrap` and bulk vault summary decryption run inside a headless Chromium MV3 service worker via `@oriel/core-wasm`
 - **THEN** the async unlock promise resolves cleanly with an opaque `SessionHandle` and zero raw key export
 
 #### Scenario: One damaged item
@@ -12,10 +12,10 @@
 - **THEN** 99 summaries are returned and the damaged item is named
 
 ### Requirement: WASM Synchronous Crypto, Domain, and Noise Bridge API
-`pk-wasm` SHALL expose synchronous `Uint8Array` functions for `encrypt_item`, `update_item`, `decrypt_item`, `decrypt_item_field`, `decrypt_text`, `match_uris`, `registrable_domain`, `totp_now`, `generate_*`, `strength`, `hmac_domain_index`, `webauthn_*`, `verify_agent_grant`, and end-to-end Noise-XX bridge operations (`bridge_identity_*`, `bridge_handshake_start`, `bridge_handshake_finish`, `bridge_seal`, `bridge_open`, `bridge_fingerprint`, `bridge_peer_identity`, `bridge_encode`, `bridge_decode`, `bridge_close`).
+`oriel-wasm` SHALL expose synchronous `Uint8Array` functions for `encrypt_item`, `update_item`, `decrypt_item`, `decrypt_item_field`, `decrypt_text`, `match_uris`, `registrable_domain`, `totp_now`, `generate_*`, `strength`, `hmac_domain_index`, `webauthn_*`, `verify_agent_grant`, and end-to-end Noise-XX bridge operations (`bridge_identity_*`, `bridge_handshake_start`, `bridge_handshake_finish`, `bridge_seal`, `bridge_open`, `bridge_fingerprint`, `bridge_peer_identity`, `bridge_encode`, `bridge_decode`, `bridge_close`).
 
 #### Scenario: Extension saves an item and verifies an agent grant inside WASM
-- **WHEN** the browser extension calls `encrypt_item`, `verify_agent_grant`, and `bridge_open` through `@pk/core-wasm`
+- **WHEN** the browser extension calls `encrypt_item`, `verify_agent_grant`, and `bridge_open` through `@oriel/core-wasm`
 - **THEN** every operation completes synchronously inside WASM linear memory using the opaque `SessionHandle`
 
 ## ADDED Requirements
@@ -43,11 +43,11 @@ Pending OPAQUE states, the export key and the account's private keys SHALL be re
 - **THEN** the passkey still signs, although JavaScript never held its key
 
 ### Requirement: Verified WASM Package
-Every `pk-core` release SHALL contain `@pk/core-wasm` as a file with its SHA-256. CI MUST run the canonical vectors against the optimized package, except those that start from a given vault key, which the package does not accept. The optimized file MUST stay under 900,000 bytes with gzip.
+Every `oriel-core` release SHALL contain `@oriel/core-wasm` as a file with its SHA-256. CI MUST run the canonical vectors against the optimized package, except those that start from a given vault key, which the package does not accept. The optimized file MUST stay under 900,000 bytes with gzip.
 
 #### Scenario: Extension pins the package
-- **WHEN** `pk-extension` installs `@pk/core-wasm`
-- **THEN** the file matches the checksum of the `pk-core` release
+- **WHEN** `oriel-extension` installs `@oriel/core-wasm`
+- **THEN** the file matches the checksum of the `oriel-core` release
 
 ### Requirement: Public Suffix Rules
 `registrable_domain` SHALL follow the algorithm of the Public Suffix List on every platform. A host that only a wildcard rule makes a public suffix MUST have no registrable domain, also when longer rules exist below it.

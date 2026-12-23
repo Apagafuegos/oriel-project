@@ -2,10 +2,10 @@
 
 ## Context
 
-`pk-design` is the Priority-3 repository owned by the Frontend Master. It publishes data and generated constants; it contains no components. Its consumers are written in four languages, so the source format must be language-neutral and the outputs must be verifiably equal.
+`oriel-design` is the Priority-3 repository owned by the Frontend Master. It publishes data and generated constants; it contains no components. Its consumers are written in four languages, so the source format must be language-neutral and the outputs must be verifiably equal.
 
 ```text
-pk-design/
+oriel-design/
 ├── tokens/
 │   ├── primitive/{color,dimension,typography,motion}.json   # literals allowed only here
 │   ├── semantic/{light,dark,high-contrast}.json             # aliases only
@@ -40,7 +40,7 @@ pk-design/
 | Tool | Pin | Reason |
 |---|---|---|
 | `style-dictionary` | `4.4.0` (exact) | The agreed v4 line. v5 is available; moving is a separate change because custom formats must be re-verified. |
-| `typescript` | `5.9.x` | Matches `pk-extension`. |
+| `typescript` | `5.9.x` | Matches `oriel-extension`. |
 | `ajv` | `8.x` | JSON Schema 2020-12 validation. |
 | `lucide-static` | exact | Source glyphs; upgrades go through the registry check. |
 | `svgo`, `svg2vectordrawable` | exact | Optimization and Android conversion. |
@@ -53,39 +53,43 @@ Ratios below were computed with the WCAG relative-luminance formula. They are th
 
 | Semantic token | Light | Pair, ratio | Dark | Pair, ratio |
 |---|---|---|---|---|
-| `surface.base` | `#ffffff` | – | `#09090b` | – |
-| `surface.raised` | `#fafafa` | – | `#18181b` | – |
-| `surface.subtle` | `#f4f4f5` | – | `#27272a` | – |
-| `text.default` | `#09090b` | on base 19.90 | `#fafafa` | on base 19.06 |
-| `text.muted` | `#52525b` | on base 7.73, subtle 7.03 | `#a1a1aa` | on base 7.76, subtle 5.81 |
-| `action.primary.bg` / `.fg` | `#15803d` / `#ffffff` | 5.02 | `#22c55e` / `#052e16` | 6.54 |
-| `action.primary.hover` | `#166534` / `#ffffff` | 7.13 | `#4ade80` / `#052e16` | 8.55 |
-| `action.primary.pressed` | `#14532d` / `#ffffff` | 9.11 | `#16a34a` / `#052e16` | 4.52 |
-| `text.brand` | `#15803d` | on base 5.02, raised 4.81, subtle 4.56 | `#22c55e` | on base 8.73, raised 7.78 |
-| `border.control` | `#71717a` | on base 4.83 | `#71717a` | on raised 3.67, base 4.12 |
-| `status.danger.fg` | `#b91c1c` | on base 6.47 | `#f87171` | on base 7.19, raised 6.40 |
-| `status.warning.fg` | `#b45309` | on base 5.02 | `#fbbf24` | on base 11.92 |
+| `surface.base` | `#f4f7f9` | – | `#16232c` | – |
+| `surface.raised` | `#ffffff` | – | `#1c2d38` | – |
+| `surface.subtle` | `#e6edf1` | – | `#223642` | – |
+| `surface.selected` | `#d3e4ed` | – | `#2b4757` | – |
+| `rail.base / .muted` | `#1e4258` / `#c4dfec` | 7.65 | `#0e1920` / `#b9cad4` | 10.57 |
+| `text.default` | `#0d2230` | on base 15.15, selected 12.49 | `#f4f7f9` | on base 14.89, selected 9.11 |
+| `text.muted` | `#435865` | on base 6.92, selected 5.70 | `#a6bbc7` | on base 8.05, selected 4.93 |
+| `text.brand` | `#1e4258` | on base 9.88, selected 8.15 | `#a9d0e3` | on base 9.78, selected 5.99 |
+| `border.control` | `#5f7685` | on base 4.42, selected 3.64 | `#839ba9` | on base 5.51, selected 3.37 |
+| `status.danger.fg` | `#a8261c` | on base 6.60, selected 5.44 | `#ff9f96` | on base 8.13, selected 4.97 |
+| `status.warning.fg` | `#844400` | on base 6.95, selected 5.73 | `#f2b661` | on base 8.88, selected 5.43 |
+| `action.primary.bg` | `#1e4258` / `#ffffff` | 10.63 | `#a9d0e3` / `#0d2230` | 9.95 |
+| `action.primary.hover` | `#163446` / `#ffffff` | 13.01 | `#c4dfec` / `#0d2230` | 11.73 |
+| `action.primary.pressed` | `#0f2634` / `#ffffff` | 15.59 | `#8fbdd3` / `#0d2230` | 8.06 |
 
 Consequences that are easy to get wrong:
-- **`#16a34a` never carries white body text** (3.30:1). It is allowed for the logo, large decorative fills and the focus glow.
-- **The focus indicator is `#15803d` in light mode**, not the anchor. `#16a34a` on `#f4f4f5` lands just under 3:1. The anchor is used only for the translucent outer glow, which carries no contrast duty.
-- **`#71717a` is not a light-mode text color on subtle surfaces** (4.40:1). Muted text is `#52525b`.
+- **The palette has one hue.** Red and amber only mean danger and warning, and nothing else is colored.
+- **`color.brand.anchor` (`#1e4258`) is the ground of the app icon in every mode.** Its panes are `color.brand.light` and `color.brand.pane`.
+- **Selection is a tint over the whole row**, so every text color is also checked on `surface.selected`.
+
+`DESIGN.md` in `oriel-design` describes how clients use the palette, the typefaces and the logo.
 
 ### 3. Generated output shape
 
 ```ts
-// @pk/design-tokens
+// @oriel/design-tokens
 export const color: { readonly light: SemanticColors; readonly dark: SemanticColors; readonly highContrast: SemanticColors };
 ```
 ```rust
-// pk-theme: no dependencies; pk-ui converts to GPUI types
+// oriel-theme: no dependencies; oriel-ui converts to GPUI types
 #[derive(Clone, Copy, Debug, PartialEq)] pub struct Rgba8 { pub r: u8, pub g: u8, pub b: u8, pub a: u8 }
 pub struct Theme { pub surface_base: Rgba8, /* … one field per semantic color */ }
 pub const LIGHT: Theme; pub const DARK: Theme; pub const HIGH_CONTRAST: Theme;
 ```
-Keeping GPUI out of `pk-theme` means GPUI version churn stays inside `pk-desktop`'s `pk-ui` crate.
+Keeping GPUI out of `oriel-theme` means GPUI version churn stays inside `oriel-desktop`'s `oriel-ui` crate.
 
-CSS uses `--pk-*` custom properties. Kotlin emits `Color`, `Dp` and `TextUnit`; Swift emits `Color` with asset-free light/dark initializers. Every generator also writes a normalized JSON dump, and the parity test compares the five dumps.
+CSS uses `--oriel-*` custom properties. Kotlin emits `Color`, `Dp` and `TextUnit`; Swift emits `Color` with asset-free light/dark initializers. Every generator also writes a normalized JSON dump, and the parity test compares the five dumps.
 
 ### 4. Lexicon and scoring contract
 
@@ -146,7 +150,7 @@ Only strings used by two or more clients belong here; client-specific copy stays
 
 ### 7. Alternatives considered
 - **Tokens Studio / Figma as source:** rejected; the source must be reviewable as text and buildable offline.
-- **Lexicon in `pk-core`:** rejected; the content script cannot load WASM (it is background-only), and vocabulary changes far more often than crypto.
+- **Lexicon in `oriel-core`:** rejected; the content script cannot load WASM (it is background-only), and vocabulary changes far more often than crypto.
 - **TypeScript-only lexicon:** rejected; Android would drift.
 
 ## Risks / Trade-offs
@@ -155,4 +159,4 @@ Only strings used by two or more clients belong here; client-specific copy stays
 - **Committed generated files create merge noise:** *Mitigation:* accepted in exchange for consumers and reviewers seeing real diffs; the drift gate makes conflicts resolvable by regeneration.
 - **Machine-translated vocabulary quality:** *Mitigation:* at least 20 vectors per locale, a negative-case quota, and Master review of strong keywords.
 - **Allowlist staleness:** payment providers change frame hosts. *Mitigation:* 365-day review expiry; an unknown host fails safe because the user is asked to confirm rather than being silently filled.
-- **Vocabulary size against content-script budget:** *Mitigation:* 12 KB gz precompiled form (sorted token table), enforced here and again in `pk-extension`.
+- **Vocabulary size against content-script budget:** *Mitigation:* 12 KB gz precompiled form (sorted token table), enforced here and again in `oriel-extension`.

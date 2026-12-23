@@ -1,12 +1,12 @@
 # pq-zero-knowledge-crypto Specification
 
 ## Purpose
-Define the post-quantum hybrid zero-knowledge cryptographic primitives, key hierarchy, envelope encryption format, and memory hygiene invariants for `pk-crypto` inside `pk-core`.
+Define the post-quantum hybrid zero-knowledge cryptographic primitives, key hierarchy, envelope encryption format, and memory hygiene invariants for `oriel-crypto` inside `oriel-core`.
 
 ## Requirements
 
 ### Requirement: Hybrid Post-Quantum Key Encapsulation and Signatures
-`pk-crypto` SHALL implement hybrid classical + post-quantum asymmetric primitives so vault confidentiality and authenticity remain secure if either classical or lattice assumptions fail. Key encapsulation MUST use X-Wing (`X25519 + ML-KEM-768`, FIPS 203), and digital signatures MUST use dual `Ed25519 + ML-DSA-65` (FIPS 204) verification where both signatures MUST verify for acceptance.
+`oriel-crypto` SHALL implement hybrid classical + post-quantum asymmetric primitives so vault confidentiality and authenticity remain secure if either classical or lattice assumptions fail. Key encapsulation MUST use X-Wing (`X25519 + ML-KEM-768`, FIPS 203), and digital signatures MUST use dual `Ed25519 + ML-DSA-65` (FIPS 204) verification where both signatures MUST verify for acceptance.
 
 #### Scenario: Hybrid key encapsulation round-trip
 - **WHEN** a sender encapsulates a shared secret to a recipient's X-Wing public key (e.g., for organization collection sharing or IPC pairing)
@@ -18,7 +18,7 @@ Define the post-quantum hybrid zero-knowledge cryptographic primitives, key hier
 - **THEN** `verify_hybrid_signature` MUST return an authentication error and reject the payload
 
 ### Requirement: Zero-Knowledge Hybrid OPAQUE Authentication
-`pk-crypto` SHALL combine `opaque-ke` (RFC 9807) with a client-generated ephemeral `ML-KEM-768` exchange (`mlkem_ek` in `HybridLoginStart`, `mlkem_ct` in `HybridLoginResponse`) via `HKDF-SHA-512` binding `(account_id, kdf_params, ke1, mlkem_ek, ke2, mlkem_ct, ke3)` and mutual key confirmation (`client_confirm`, `server_confirm`). Master passwords MUST never leave the client; outer PQ TLS protects the classical Ristretto255 OPRF transcript on the wire.
+`oriel-crypto` SHALL combine `opaque-ke` (RFC 9807) with a client-generated ephemeral `ML-KEM-768` exchange (`mlkem_ek` in `HybridLoginStart`, `mlkem_ct` in `HybridLoginResponse`) via `HKDF-SHA-512` binding `(account_id, kdf_params, ke1, mlkem_ek, ke2, mlkem_ct, ke3)` and mutual key confirmation (`client_confirm`, `server_confirm`). Master passwords MUST never leave the client; outer PQ TLS protects the classical Ristretto255 OPRF transcript on the wire.
 
 #### Scenario: Registration and login without exposing master password
 - **WHEN** a client registers and subsequently logs in with a master password
@@ -34,11 +34,11 @@ Define the post-quantum hybrid zero-knowledge cryptographic primitives, key hier
 - **THEN** the server-side API returns the same parameters on every request for that account and a structurally valid `HybridLoginResponse` built from a fake record, and login fails only at the same step as a wrong password
 
 ### Requirement: Key Hierarchy, Dual-Wrap Offline Unlock, and Per-Item Envelope Encryption
-`pk-crypto` SHALL protect a random 256-bit `UserKey` via an `AccountWrap` (`kdf_id = 0`, HKDF-SHA-512 over `OpaqueExportKey` bound to `account_id`) and a local-only `DeviceUnlockRecord` (`kdf_id = 1`, Argon2id + 32-byte salt bound to `(account_id, device_id)`). `UserKey` SHALL derive distinct typed subkeys (`ItemWrapKey`, `LocalDbKey`, `DomainIndexKey`, `ReuseIndexKey`, `HybridKeypairWrapKey`). Items MUST use random 256-bit DEKs (`XChaCha20-Poly1305`), and every `open` MUST verify `kdf_id`.
+`oriel-crypto` SHALL protect a random 256-bit `UserKey` via an `AccountWrap` (`kdf_id = 0`, HKDF-SHA-512 over `OpaqueExportKey` bound to `account_id`) and a local-only `DeviceUnlockRecord` (`kdf_id = 1`, Argon2id + 32-byte salt bound to `(account_id, device_id)`). `UserKey` SHALL derive distinct typed subkeys (`ItemWrapKey`, `LocalDbKey`, `DomainIndexKey`, `ReuseIndexKey`, `HybridKeypairWrapKey`). Items MUST use random 256-bit DEKs (`XChaCha20-Poly1305`), and every `open` MUST verify `kdf_id`.
 
 #### Scenario: Offline unlock succeeds using device-local unlock record
 - **WHEN** a previously logged-in desktop or mobile client is offline and the user enters their master password
-- **THEN** `pk-crypto` derives `LocalUnlockKey` using the device-local record's salt and validated `KdfParams`, unwraps `UserKey` without contacting the server or needing an OPAQUE `OpaqueExportKey`, and decrypts local vault items
+- **THEN** `oriel-crypto` derives `LocalUnlockKey` using the device-local record's salt and validated `KdfParams`, unwraps `UserKey` without contacting the server or needing an OPAQUE `OpaqueExportKey`, and decrypts local vault items
 - **AND** a wrong password, altered salt, altered in-range KDF parameters, altered ciphertext, or record swapped between accounts or devices all return the same opaque `DecryptionFailed` error
 
 #### Scenario: Ciphertext swap between items is rejected by AAD
@@ -50,7 +50,7 @@ Define the post-quantum hybrid zero-knowledge cryptographic primitives, key hier
 - **THEN** `open` MUST reject the record before decryption (and before running Argon2id) with a typed error
 
 ### Requirement: Canonical Master Password Normalization
-`pk-crypto` SHALL normalize every master password identically for OPAQUE and `DeviceUnlockRecord` via `MasterPassword`: reject empty input, inputs over 1,024 UTF-8 bytes, Unicode control characters (`Cc`), and noncharacters; map all 16 non-ASCII `Space_Separator` (`Zs`) characters to `U+0020` (RFC 8265 `OpaqueString`); and apply NFC without trimming, case folding, or silent truncation. Unassigned code points and ZWJ emoji pass through unchanged.
+`oriel-crypto` SHALL normalize every master password identically for OPAQUE and `DeviceUnlockRecord` via `MasterPassword`: reject empty input, inputs over 1,024 UTF-8 bytes, Unicode control characters (`Cc`), and noncharacters; map all 16 non-ASCII `Space_Separator` (`Zs`) characters to `U+0020` (RFC 8265 `OpaqueString`); and apply NFC without trimming, case folding, or silent truncation. Unassigned code points and ZWJ emoji pass through unchanged.
 
 #### Scenario: Equivalent Unicode password forms unlock the same record
 - **WHEN** a user seals a `DeviceUnlockRecord` with a master password in NFC form and unlocks it on another platform supplying the canonically equivalent NFD form or a non-ASCII `Space_Separator` character mapped to ASCII space
@@ -58,18 +58,18 @@ Define the post-quantum hybrid zero-knowledge cryptographic primitives, key hier
 - **AND** changing case or adding/removing leading or trailing ASCII spaces produces distinct bytes and fails unlock
 
 ### Requirement: Session Blob Custody and Sealed Handoff
-`pk-crypto` SHALL provide a secret-equivalent zeroizing `SessionBlob` (strictly versioned with `account_id`, `created_at_unix`, `expires_at_unix`, and `auth_epoch`, requiring platform keystore or WebCrypto wrapping before storage) and a separate `SealedSessionBlob` sealing it under a caller-supplied `WrappingKey` via `CipherEnvelope` (`kdf_id = 0`). Both `open` paths MUST verify `account_id` and `created_at_unix <= now_unix < expires_at_unix`.
+`oriel-crypto` SHALL provide a secret-equivalent zeroizing `SessionBlob` (strictly versioned with `account_id`, `created_at_unix`, `expires_at_unix`, and `auth_epoch`, requiring platform keystore or WebCrypto wrapping before storage) and a separate `SealedSessionBlob` sealing it under a caller-supplied `WrappingKey` via `CipherEnvelope` (`kdf_id = 0`). Both `open` paths MUST verify `account_id` and `created_at_unix <= now_unix < expires_at_unix`.
 
 #### Scenario: Expired, not-yet-valid, or cross-account session blob is rejected
 - **WHEN** a caller opens a `SessionBlob` or `SealedSessionBlob` with `now_unix >= expires_at_unix`, `now_unix < created_at_unix`, or a mismatched `account_id`
-- **THEN** `pk-crypto` MUST reject the blob with `SessionExpired`, `SessionNotYetValid`, or an account/decryption error and return no key material
+- **THEN** `oriel-crypto` MUST reject the blob with `SessionExpired`, `SessionNotYetValid`, or an account/decryption error and return no key material
 
 ### Requirement: Client-Side KDF Parameter Floor Enforcement
-`pk-crypto` MUST enforce hardcoded, non-overridable minimum Argon2id floors (`m >= 32 MiB`, `t >= 3`, `p >= 1`, checked `m * t >= 128 MiB·iterations`) and upper DoS bounds (`m <= 512 MiB`, `t <= 16`, `p <= 16`) on both server-advertised OPAQUE parameters and device-local unlock records before allocating memory or executing Argon2id.
+`oriel-crypto` MUST enforce hardcoded, non-overridable minimum Argon2id floors (`m >= 32 MiB`, `t >= 3`, `p >= 1`, checked `m * t >= 128 MiB·iterations`) and upper DoS bounds (`m <= 512 MiB`, `t <= 16`, `p <= 16`) on both server-advertised OPAQUE parameters and device-local unlock records before allocating memory or executing Argon2id.
 
 #### Scenario: Malicious server KDF downgrade or DoS cap overflow is rejected
-- **WHEN** a server advertises OPAQUE KDF parameters or a hostile device record contains parameters below `pk-crypto`'s minimum floor (e.g., `m = 1 MiB, t = 1, p = 1`) or above its upper DoS cap (e.g., `m = 1,024 MiB` or `t = 100`)
-- **THEN** `pk-crypto` MUST reject the parameters with `WeakKdfParameters` immediately without allocating memory or running Argon2id
+- **WHEN** a server advertises OPAQUE KDF parameters or a hostile device record contains parameters below `oriel-crypto`'s minimum floor (e.g., `m = 1 MiB, t = 1, p = 1`) or above its upper DoS cap (e.g., `m = 1,024 MiB` or `t = 100`)
+- **THEN** `oriel-crypto` MUST reject the parameters with `WeakKdfParameters` immediately without allocating memory or running Argon2id
 
 ### Requirement: Algorithm-Agile Ciphertext Headers and AAD Binding
 Every `CipherEnvelope` MUST carry a versioned header (`envelope_version`, `cipher_suite_id`, `kdf_id`: `0` = random/HKDF-derived key, `1` = Argon2id) and two 24-byte nonces (`dek_nonce`, `payload_nonce`). Both AEAD calls MUST bind all header fields and `(tenant_id, item_id, field_path)` in deterministic CBOR AAD with distinct domain labels (`"pk-env-dek-v1"`, `"pk-env-payload-v1"`). Server revisions are excluded from envelope AAD; same-item rollback detection is handled at the sync layer.
@@ -79,7 +79,7 @@ Every `CipherEnvelope` MUST carry a versioned header (`envelope_version`, `ciphe
 - **THEN** existing items tagged with `envelope_version = 1, cipher_suite_id = 1` continue decrypting without migration breakage, unknown suite/version/KDF IDs return typed errors (`UnsupportedCipherSuite`, `UnsupportedEnvelopeVersion`, `UnsupportedKdf`), and any tampering or trailing data is rejected
 
 ### Requirement: Key Memory Hygiene and Zeroization
-All secret key buffers, unwrapped item DEKs, plaintext password strings, and session keys in `pk-crypto` MUST implement `ZeroizeOnDrop` (`zeroize` / `secrecy`) and MUST NOT implement `Debug` or `Display` printing raw bytes. On native targets, long-lived session key arenas SHALL request OS memory locking (`mlock` / `VirtualLock`) with graceful warning telemetry if OS rlimits disallow locking.
+All secret key buffers, unwrapped item DEKs, plaintext password strings, and session keys in `oriel-crypto` MUST implement `ZeroizeOnDrop` (`zeroize` / `secrecy`) and MUST NOT implement `Debug` or `Display` printing raw bytes. On native targets, long-lived session key arenas SHALL request OS memory locking (`mlock` / `VirtualLock`) with graceful warning telemetry if OS rlimits disallow locking.
 
 #### Scenario: Lock clears active key material
 - **WHEN** a caller invokes `lock(session_handle)` or drops the session struct

@@ -3,16 +3,16 @@
 > **Delegation rule:** The Frontend Master (`claudeAgent/claude-opus-5-5`) implements `[MASTER-ONLY]` tasks directly. `[DELEGATE: pi-deepseek]` goes to `pi/fireworks/accounts/fireworks/routers/deepseek-flash-latest`; `[DELEGATE: vibe-deepseek]` goes to `acpRegistry_mistral_vibe/deepseek-v4-1-flash-1017`.
 > **Every DeepSeek prompt MUST begin with:** `"Don't overthink too much. Do exactly this bounded task, then stop."`
 > Every delegated task is capped at 300 changed lines and 5 files; if it does not fit, the Master splits it before delegating.
-> Sections 1 to 5 are `pk-mobile-android` (Phase 6a) and finish before sections 6 to 9, which are `pk-apple` (Phase 6b). Kotlin packages are abbreviated: `feature/x/Foo.kt` means the module's source path for that class.
+> Sections 1 to 5 are `oriel-mobile-android` (Phase 6a) and finish before sections 6 to 9, which are `oriel-apple` (Phase 6b). Kotlin packages are abbreviated: `feature/x/Foo.kt` means the module's source path for that class.
 
 ## 1. Android Foundation
 
 - [ ] 1.1 [MASTER-ONLY] Create the Gradle project: version catalog, dependency verification, `play` and `free` flavors, modules from design.md, Detekt, ktlint, Android Lint as errors, and CI. Verify: `./gradlew detekt lint assemblePlayDebug assembleFreeDebug`.
-- [ ] 1.2 [MASTER-ONLY] Implement `VaultGateway` over the pinned `pk-core-android` AAR with session state, `withSecret` wiping and lock erasure. Verify: `./gradlew :core:vault:connectedDebugAndroidTest`, including the marker-string scan of app storage.
+- [ ] 1.2 [MASTER-ONLY] Implement `VaultGateway` over the pinned `oriel-core-android` AAR with session state, `withSecret` wiping and lock erasure. Verify: `./gradlew :core:vault:connectedDebugAndroidTest`, including the marker-string scan of app storage.
 - [ ] 1.3 [MASTER-ONLY] Implement the Keystore layer and `BiometricPrompt` unlock with StrongBox fallback, class 3 check, invalidation and the API 29 path. Verify: `./gradlew :core:security:connectedDebugAndroidTest` on API 29 and 36, plus a recorded device check of enrollment change.
 - [ ] 1.4 [MASTER-ONLY] Implement PIN unlock with hardware-bound key and the write-before-attempt counter. Verify: `./gradlew :core:security:connectedDebugAndroidTest --tests '*Pin*'`, including process death between attempts.
 - [ ] 1.5 [MASTER-ONLY] Implement privacy defaults: `FLAG_SECURE`, overlay protection, backup exclusion, auto-lock and the canonical Compose unlock screen. Verify: `./gradlew :app:connectedPlayDebugAndroidTest --tests '*Privacy*' --tests '*Unlock*'`.
-- [ ] 1.6 [MASTER-ONLY] Implement onboarding sign-in (server URL, OPAQUE, second factor, token storage). Verify: `./gradlew :app:connectedPlayDebugAndroidTest --tests '*Onboarding*'` against a local `pk-server`.
+- [ ] 1.6 [MASTER-ONLY] Implement onboarding sign-in (server URL, OPAQUE, second factor, token storage). Verify: `./gradlew :app:connectedPlayDebugAndroidTest --tests '*Onboarding*'` against a local `oriel-server`.
 
 ## 2. Android Vault Features
 
@@ -21,25 +21,25 @@
 - [ ] 2.3 [DELEGATE: pi-deepseek] Build edit screens for login, card and identity with encrypted drafts. Files: `feature/vault/edit/{EditScreen,EditViewModel,LoginForm,CardIdentityForms}.kt` and one test. Verify: `./gradlew :feature:vault:testDebugUnitTest --tests '*Edit*'`, including unknown-field preservation.
 - [ ] 2.4 [DELEGATE: pi-deepseek] Build edit forms for note, SSH key, API key and custom fields, and the generator screen. Files: `feature/vault/edit/{NoteForm,KeyForms,CustomFields}.kt`, `feature/vault/GeneratorScreen.kt` and one test. Verify: `./gradlew :feature:vault:testDebugUnitTest`.
 - [ ] 2.5 [MASTER-ONLY] Implement sensitive clipboard handling with clear tracking and the background-expiry path. Verify: `./gradlew :core:security:connectedDebugAndroidTest --tests '*Clipboard*'`.
-- [ ] 2.6 [DELEGATE: pi-deepseek] Implement sync workers and scheduling over `pk-store`, working while locked. Files: `core/sync/{SyncWorker,SyncScheduler,SyncModule}.kt` and one test. Verify: `./gradlew :core:sync:testDebugUnitTest`.
+- [ ] 2.6 [DELEGATE: pi-deepseek] Implement sync workers and scheduling over `oriel-store`, working while locked. Files: `core/sync/{SyncWorker,SyncScheduler,SyncModule}.kt` and one test. Verify: `./gradlew :core:sync:testDebugUnitTest`.
 - [ ] 2.7 [DELEGATE: pi-deepseek] Implement the push receivers: UnifiedPush in both flavors and FCM in `play`, passing on empty wake-ups only. Files: `core/sync/push/{UnifiedPushReceiver,FcmService,PushRegistrar}.kt` and one test. Verify: `./gradlew :core:sync:testPlayDebugUnitTest :core:sync:testFreeDebugUnitTest`.
 - [ ] 2.8 [DELEGATE: pi-deepseek] Implement the QR scanner with ML Kit and ZXing analyzers behind one interface, plus image and manual entry. Files: `feature/totp/{ScannerScreen,QrAnalyzer,MlKitAnalyzer,ZxingAnalyzer}.kt` and one test. Verify: `./gradlew :feature:totp:testPlayDebugUnitTest :feature:totp:testFreeDebugUnitTest`.
-- [ ] 2.9 [DELEGATE: pi-deepseek] Build the import flow with file picker, preview and atomic commit through `pk-core`. Files: `feature/importer/{ImportScreen,ImportViewModel}.kt` and one test. Verify: `./gradlew :feature:importer:testDebugUnitTest`.
+- [ ] 2.9 [DELEGATE: pi-deepseek] Build the import flow with file picker, preview and atomic commit through `oriel-core`. Files: `feature/importer/{ImportScreen,ImportViewModel}.kt` and one test. Verify: `./gradlew :feature:importer:testDebugUnitTest`.
 - [ ] 2.10 [DELEGATE: pi-deepseek] Build the Vault Health screen with opt-in breach checks. Files: `feature/health/{HealthScreen,HealthViewModel}.kt` and one test. Verify: `./gradlew :feature:health:testDebugUnitTest`.
 - [ ] 2.11 [DELEGATE: pi-deepseek] Build settings (security, sync, appearance, language, agents list with revoke). Files: `feature/settings/{SettingsScreen,SecuritySettings,SyncSettings,AgentsScreen}.kt` and one test. Verify: `./gradlew :feature:settings:testDebugUnitTest`.
 
 ## 3. Caller Verification and Classification
 
 - [ ] 3.1 [MASTER-ONLY] Implement caller verification: signing certificates, saved package links, Digital Asset Links with caching and the browser allowlist. Verify: `./gradlew :core:security:testDebugUnitTest --tests '*Caller*'`, including look-alike, redirect, stale-cache and offline cases.
-- [ ] 3.2 [DELEGATE: pi-deepseek] Port the lexicon reference classifier to Kotlin over the `pk-design` package. Files: `feature/autofill/classify/{Normalizer,Scorer,Lexicon}.kt`, `feature/autofill/ConformanceTest.kt`. Verify: `./gradlew :feature:autofill:testDebugUnitTest --tests '*Conformance*'` with every vector equal.
+- [ ] 3.2 [DELEGATE: pi-deepseek] Port the lexicon reference classifier to Kotlin over the `oriel-design` package. Files: `feature/autofill/classify/{Normalizer,Scorer,Lexicon}.kt`, `feature/autofill/ConformanceTest.kt`. Verify: `./gradlew :feature:autofill:testDebugUnitTest --tests '*Conformance*'` with every vector equal.
 - [ ] 3.3 [DELEGATE: pi-deepseek] Implement `AssistStructure` parsing into classifier input for native and web nodes. Files: `feature/autofill/parse/{StructureParser,ParsedField}.kt` and one test. Verify: `./gradlew :feature:autofill:testDebugUnitTest --tests '*Parser*'`.
 
 ## 4. Android Autofill and Credential Provider
 
-- [ ] 4.1 [MASTER-ONLY] Implement `PkAutofillService` fill handling: deadlines, cancellation, locked state, placeholder datasets and authenticated value return. Verify: `./gradlew :feature:autofill:connectedDebugAndroidTest --tests '*Fill*'`, asserting that no secret is in the first response.
+- [ ] 4.1 [MASTER-ONLY] Implement `OrielAutofillService` fill handling: deadlines, cancellation, locked state, placeholder datasets and authenticated value return. Verify: `./gradlew :feature:autofill:connectedDebugAndroidTest --tests '*Fill*'`, asserting that no secret is in the first response.
 - [ ] 4.2 [DELEGATE: pi-deepseek] Implement inline and dropdown presentations with the 5-match limit and search entry. Files: `feature/autofill/ui/{InlinePresentations,DropdownPresentations}.kt` and one test. Verify: `./gradlew :feature:autofill:testDebugUnitTest --tests '*Presentation*'`.
 - [ ] 4.3 [MASTER-ONLY] Implement save and update handling, including multi-screen flows and never-save entries. Verify: `./gradlew :feature:autofill:connectedDebugAndroidTest --tests '*Save*'`.
-- [ ] 4.4 [MASTER-ONLY] Implement `PkCredentialProviderService` for passkeys and passwords with origin rules, asset links and persist-before-return (needs CR-6). Verify: `./gradlew :feature:passkeys:connectedDebugAndroidTest` with an independent relying-party verifier.
+- [ ] 4.4 [MASTER-ONLY] Implement `OrielCredentialProviderService` for passkeys and passwords with origin rules, asset links and persist-before-return (needs CR-6). Verify: `./gradlew :feature:passkeys:connectedDebugAndroidTest` with an independent relying-party verifier.
 - [ ] 4.5 [MASTER-ONLY] Implement single-tap biometrics through the system sheet with fallback activity below API 35. Verify: `./gradlew :feature:passkeys:connectedDebugAndroidTest --tests '*Biometric*'` on API 34 and 36.
 - [ ] 4.6 [DELEGATE: pi-deepseek] Build guided setup with true state checks for autofill, credential provider and Chrome's third-party mode; the Master confirms Chrome's authority and intent from its documentation in the brief. Files: `feature/setup/{SetupScreen,SetupState,ChromeAutofillState}.kt` and one test. Verify: `./gradlew :feature:setup:testDebugUnitTest`.
 - [ ] 4.7 [DELEGATE: pi-deepseek] Build a test companion app with login, two-step, card, code, search and passkey screens. Files: `testapp/{MainActivity,LoginScreens,PasskeyScreen}.kt`, `testapp/build.gradle.kts`. Verify: `./gradlew :testapp:assembleDebug`, and tests 4.1 to 4.5 run against it.
@@ -53,8 +53,8 @@
 
 ## 6. Apple Foundation
 
-- [ ] 6.1 [MASTER-ONLY] Create the Xcode workspace with three targets, App Group, Keychain group, Swift 6 mode, SwiftLint and macOS CI. Verify: `xcodebuild build -workspace PK.xcworkspace -scheme PKApp -destination 'generic/platform=iOS'` and the macOS destination both succeed.
-- [ ] 6.2 [MASTER-ONLY] Implement `PKShared`: vault facade over `PkCore`, App Group store opening with file protection, connection release on suspension, and Keychain-bound unlock. Verify: `xcodebuild test -scheme PKShared`, including two-process access.
+- [ ] 6.1 [MASTER-ONLY] Create the Xcode workspace with three targets, App Group, Keychain group, Swift 6 mode, SwiftLint and macOS CI. Verify: `xcodebuild build -workspace Oriel.xcworkspace -scheme PKApp -destination 'generic/platform=iOS'` and the macOS destination both succeed.
+- [ ] 6.2 [MASTER-ONLY] Implement `PKShared`: vault facade over `OrielCore`, App Group store opening with file protection, connection release on suspension, and Keychain-bound unlock. Verify: `xcodebuild test -scheme PKShared`, including two-process access.
 - [ ] 6.3 [MASTER-ONLY] Implement onboarding sign-in, the unlock screen, app-switcher cover and auto-lock as the canonical SwiftUI pattern. Verify: `xcodebuild test -scheme PKApp -only-testing:PKAppUITests/UnlockTests`.
 
 ## 7. Apple App and Credential Provider

@@ -10,7 +10,7 @@ The launcher SHALL open with a global hotkey, by default Ctrl+Shift+Space or Cmd
 
 #### Scenario: Wayland desktop without the portal
 - **WHEN** the desktop environment provides no global-shortcut portal
-- **THEN** settings show the hotkey as unavailable and give the command `pk-desktop --launcher` to bind manually
+- **THEN** settings show the hotkey as unavailable and give the command `oriel-desktop --launcher` to bind manually
 
 #### Scenario: Hotkey already taken
 - **WHEN** another application owns the chosen combination
@@ -42,7 +42,7 @@ The launcher SHALL offer copy username, copy password, copy one-time code, open 
 - **THEN** the most recently active one is used and named in the launcher
 
 ### Requirement: Bundled Native Messaging Host
-The installer SHALL include `pk-nm-host`, a relay between a browser's native messaging stream and the desktop's per-user local endpoint. It MUST hold no keys, write nothing to disk, accept only the published extension identifiers, and exit when either side disconnects.
+The installer SHALL include `oriel-nm-host`, a relay between a browser's native messaging stream and the desktop's per-user local endpoint. It MUST hold no keys, write nothing to disk, accept only the published extension identifiers, and exit when either side disconnects.
 
 #### Scenario: Unknown extension launches the host
 - **WHEN** the host is started by an extension whose identifier is not allowed

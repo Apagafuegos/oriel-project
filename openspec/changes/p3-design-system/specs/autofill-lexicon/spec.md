@@ -6,7 +6,7 @@ Define the shared, deterministic data that classifies form fields in 13 language
 ## ADDED Requirements
 
 ### Requirement: Thirteen-Language Field Vocabulary
-The lexicon SHALL provide strong and weak keywords for every supported field kind in `en, es, de, fr, pt, it, nl, pl, ru, ja, zh, ko, tr`. Field kinds MUST cover login, new password, one-time code, payment card, identity and API-key fields and map to `pk-domain` field names.
+The lexicon SHALL provide strong and weak keywords for every supported field kind in `en, es, de, fr, pt, it, nl, pl, ru, ja, zh, ko, tr`. Field kinds MUST cover login, new password, one-time code, payment card, identity and API-key fields and map to `oriel-domain` field names.
 
 #### Scenario: Locale lacks a required field kind
 - **WHEN** the Turkish lexicon has no strong keyword for the current-password kind

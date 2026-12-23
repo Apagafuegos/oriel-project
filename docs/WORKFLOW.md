@@ -8,7 +8,7 @@ This document codifies how the Backend Master, Frontend Master, and DeepSeek imp
 
 ```mermaid
 flowchart LR
-    HUB["password-keeper-project\n(OpenSpec Hub)"]
+    HUB["oriel-project\n(OpenSpec Hub)"]
 
     BM["Backend Master\nantigravity/gemini-4-neon"]
     FM["Frontend Master\nclaudeAgent/claude-opus-5-5"]
@@ -19,8 +19,8 @@ flowchart LR
     HUB --> BM
     HUB --> FM
 
-    BM -->|"Bounded Rust tasks\n(pk-core, pk-server, pk-agent)"| DS_PI
-    FM -->|"Sequential repo tasks\n(pk-design, pk-extension, pk-desktop, mobile)"| DS_PI
+    BM -->|"Bounded Rust tasks\n(oriel-core, oriel-server, oriel-agent)"| DS_PI
+    FM -->|"Sequential repo tasks\n(oriel-design, oriel-extension, oriel-desktop, mobile)"| DS_PI
     FM -->|"Parallel leaf fan-out\n(fixtures, lexicon, i18n, blind tests)"| DS_VIBE
 ```
 
@@ -35,8 +35,8 @@ flowchart LR
 ## 2. Standard Execution Loop Per OpenSpec Change
 
 1. **Master Sync & Contract Check:**
-   - The owning Master reads `proposal.md`, `specs/`, `design.md`, and `tasks.md` in `password-keeper-project`.
-   - If the change crosses the Backend ↔ Frontend boundary (e.g., new `pk-core-wasm` export, new `pk-server` endpoint, new `pk-ipc-proto` message), both Masters confirm the schema signature first.
+   - The owning Master reads `proposal.md`, `specs/`, `design.md`, and `tasks.md` in `oriel-project`.
+   - If the change crosses the Backend ↔ Frontend boundary (e.g., new `oriel-core-wasm` export, new `oriel-server` endpoint, new `oriel-ipc-proto` message), both Masters confirm the schema signature first.
 2. **Master Implements Foundations & `[MASTER-ONLY]` Security Tasks:**
    - The Master sets up the repo skeleton, defines public traits/types/Valibot schemas, writes **the first canonical example of each pattern**, and implements all `[MASTER-ONLY]` cryptographic and security-boundary tasks directly.
 3. **Master Delegates Bounded Implementation Tasks to DeepSeek:**
@@ -48,7 +48,7 @@ flowchart LR
    - Small polish/typos: Master fixes directly.
    - Substantive findings: send back via a **new** `delegate_task` with numbered `file:line` findings. **Maximum 2 retries** — on the second failure, the Master finishes the task directly.
 5. **Cross-Repo Release & Pinning:**
-   - When a milestone completes, tag a SemVer release (e.g., `pk-core v0.1.0`), publish artifacts (`@pk/core-wasm`, AAR, XCFramework, OpenAPI schema), and open a pinned bump in downstream repos.
+   - When a milestone completes, tag a SemVer release (e.g., `oriel-core v0.1.0`), publish artifacts (`@oriel/core-wasm`, AAR, XCFramework, OpenAPI schema), and open a pinned bump in downstream repos.
 
 ---
 
@@ -83,7 +83,7 @@ RULES:
   - If anything is ambiguous, pick the simplest option matching the reference pattern and note it in your final message; do NOT redesign.
 
 VERIFICATION COMMANDS (run all and paste output tail):
-  <exact commands, e.g., cargo test -p pk-domain && cargo clippy -- -D warnings>
+  <exact commands, e.g., cargo test -p oriel-domain && cargo clippy -- -D warnings>
 
 FINAL REPORT (max 6 bullets):
   - Files changed

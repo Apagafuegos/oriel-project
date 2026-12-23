@@ -17,7 +17,7 @@ The extension SHALL build from one codebase as Manifest V3 for Chromium 120+, Fi
 - **THEN** it contains no page-world WebAuthn script, because passkeys are handled by the OS credential provider
 
 ### Requirement: Store Data-Use Declarations
-The Firefox manifest SHALL declare `data_collection_permissions` with `required: ["none"]`, and the extension MUST contain no telemetry, analytics, crash upload or remote code. Network requests MUST go only to the user-configured `pk-server` origin.
+The Firefox manifest SHALL declare `data_collection_permissions` with `required: ["none"]`, and the extension MUST contain no telemetry, analytics, crash upload or remote code. Network requests MUST go only to the user-configured `oriel-server` origin.
 
 #### Scenario: Network destinations are audited
 - **WHEN** the end-to-end suite records all extension-initiated requests during onboarding, sync, icon loading, breach check and fill
@@ -137,7 +137,7 @@ The extension SHALL let the user set a self-hosted server URL, sign in with the 
 - **THEN** unlock fails with a generic message and repeated failures are delayed progressively
 
 ### Requirement: Account Creation
-The extension SHALL let the user create an account on a server that accepts new ones. It MUST ask for the master password twice, MUST say that nobody can recover it, and MUST refuse one that `pk-core` rates below 3 of 4, before anything is sent.
+The extension SHALL let the user create an account on a server that accepts new ones. It MUST ask for the master password twice, MUST say that nobody can recover it, and MUST refuse one that `oriel-core` rates below 3 of 4, before anything is sent.
 
 #### Scenario: Weak master password
 - **WHEN** the user chooses `password` as the master password

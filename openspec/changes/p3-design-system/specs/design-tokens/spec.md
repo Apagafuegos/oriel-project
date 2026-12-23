@@ -1,7 +1,7 @@
 # Spec Delta
 
 ## Purpose
-Define the single cross-platform source of visual design tokens for every Password Keeper client, including the accessibility guarantees and the generated per-language outputs that clients consume.
+Define the single cross-platform source of visual design tokens for every Oriel client, including the accessibility guarantees and the generated per-language outputs that clients consume.
 
 ## ADDED Requirements
 
@@ -9,15 +9,15 @@ Define the single cross-platform source of visual design tokens for every Passwo
 All shared visual constants SHALL be authored once as W3C Design Tokens Community Group JSON, where every token has a `$type`, a `$value` and a `$description`. Semantic tokens MUST reference primitive tokens by alias and MUST NOT contain literal values.
 
 #### Scenario: Semantic token with a literal value is rejected
-- **WHEN** a contributor sets `color.action.primary.bg` to a literal `#15803d` instead of an alias to a primitive
+- **WHEN** a contributor sets `color.action.primary.bg` to a literal `#1e4258` instead of an alias to a primitive
 - **THEN** the token lint fails and names the offending token path and file
 
 #### Scenario: Broken alias is rejected
-- **WHEN** a token references `{color.green.750}` and no such primitive exists
+- **WHEN** a token references `{color.steel.750}` and no such primitive exists
 - **THEN** the build exits non-zero before writing any output file
 
 ### Requirement: Brand Palette and Color Modes
-The palette SHALL use `#16a34a` as brand anchor, `#15803d` with white text as the light primary action, and `#22c55e` with `#052e16` text as the dark primary action, on Zinc neutral surfaces. Light, dark and high-contrast modes MUST define exactly the same set of semantic token names.
+The palette SHALL use `#1e4258` as brand anchor and, with white text, as the light primary action, and `#a9d0e3` with `#0d2230` text as the dark primary action, on slate neutral surfaces of the same hue. Light, dark and high-contrast modes MUST define exactly the same set of semantic token names.
 
 #### Scenario: A mode is missing a semantic token
 - **WHEN** `color.status.danger.fg` is defined in light and high-contrast but not in dark
@@ -25,25 +25,25 @@ The palette SHALL use `#16a34a` as brand anchor, `#15803d` with white text as th
 
 #### Scenario: Primary actions resolve to the agreed values
 - **WHEN** outputs are generated for light and dark modes
-- **THEN** the primary action resolves to `#15803d` on `#ffffff` text in light and `#22c55e` on `#052e16` text in dark in every output language
+- **THEN** the primary action resolves to `#1e4258` on `#ffffff` text in light and `#a9d0e3` on `#0d2230` text in dark in every output language
 
 ### Requirement: Contrast Contract
 Every semantic foreground SHALL be declared with each background it may sit on. CI MUST compute WCAG 2.2 contrast for every declared pair and mode, and fail below 4.5:1 for text and 3:1 for focus indicators, control borders and meaningful icons. High-contrast mode MUST reach 7:1 for text. Ratios MUST be compared unrounded.
 
 #### Scenario: Brand anchor is misused as a text background
-- **WHEN** a pair declares white body text on `#16a34a` (3.30:1)
+- **WHEN** a pair declares white body text on `#6fa3bd` (2.75:1)
 - **THEN** the contrast gate fails and reports the measured ratio, the required ratio and the token pair
 
 #### Scenario: Focus indicator on a subtle surface
-- **WHEN** the light focus indicator is declared against `#ffffff`, `#fafafa` and `#f4f4f5`
-- **THEN** the measured ratio is at least 3:1 on all three surfaces
+- **WHEN** the light focus indicator is declared against `#f4f7f9`, `#ffffff`, `#e6edf1` and `#d3e4ed`
+- **THEN** the measured ratio is at least 3:1 on every surface
 
 #### Scenario: Undeclared pair is used
 - **WHEN** a semantic foreground token has no declared background pair
 - **THEN** the contrast gate fails, because unverified foregrounds are not publishable
 
 ### Requirement: Typography for Secrets and Interface Text
-Typography tokens SHALL map interface text to Inter (extension, desktop), Roboto Flex (Android) and SF Pro (Apple), and secret values to JetBrains Mono on every platform. Secret text styles MUST disable ligatures and keep `0/O` and `1/l/I` distinguishable.
+Typography tokens SHALL map interface text to Albert Sans (extension, desktop), Roboto Flex (Android) and SF Pro (Apple), and secret values to JetBrains Mono on every platform. Secret text styles MUST disable ligatures and keep `0/O` and `1/l/I` distinguishable.
 
 #### Scenario: Secret rendered in the wrong family
 - **WHEN** a client applies the `typography.secret` token on any platform
@@ -64,14 +64,14 @@ The build SHALL generate CSS custom properties, TypeScript, Rust, Kotlin and Swi
 - **THEN** the parity test fails and names the token, the platform and both values
 
 #### Scenario: Rust output compiles without extra dependencies
-- **WHEN** `pk-theme` is compiled by a consumer that does not depend on GPUI
+- **WHEN** `oriel-theme` is compiled by a consumer that does not depend on GPUI
 - **THEN** it builds with only the standard library and exposes plain color, length and duration constants
 
 ### Requirement: Drift Gate and Reproducible Releases
 Generated outputs SHALL be committed and carry a do-not-edit header. CI MUST regenerate them from a clean checkout and fail on any byte difference. Releases MUST be built from a tag, publish all packages under one SemVer version and include a SHA-256 checksum manifest.
 
 #### Scenario: Generated file edited by hand
-- **WHEN** a pull request changes `PkTokens.kt` without changing the token source
+- **WHEN** a pull request changes `OrielTokens.kt` without changing the token source
 - **THEN** the drift gate fails and prints the differing file and the regeneration command
 
 #### Scenario: Token removed in a minor release

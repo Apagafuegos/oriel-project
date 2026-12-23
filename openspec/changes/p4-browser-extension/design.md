@@ -2,10 +2,10 @@
 
 ## Context
 
-`pk-extension` is the Priority-4 repository and the most security-exposed client: it runs next to hostile JavaScript on every page. It consumes `@pk/core-wasm` (keys stay in an opaque `SessionHandle(u32)`), the `pk-server` API, and the `pk-design` packages. `pk-store` is native-only, so the extension owns its own ciphertext cache.
+`oriel-extension` is the Priority-4 repository and the most security-exposed client: it runs next to hostile JavaScript on every page. It consumes `@oriel/core-wasm` (keys stay in an opaque `SessionHandle(u32)`), the `oriel-server` API, and the `oriel-design` packages. `oriel-store` is native-only, so the extension owns its own ciphertext cache.
 
 ```text
-pk-extension/
+oriel-extension/
 ├── wxt.config.ts                 # one manifest function per browser target
 ├── entrypoints/
 │   ├── background/               # sole owner of WASM, session, sync, policy, bridge
@@ -69,7 +69,7 @@ Sender class is computed in the background from `sender.id`, `sender.url`, `send
 
 - Manifest: `storage`, `alarms`, `scripting`, `activeTab`, `contextMenus`, `clipboardWrite`, plus `idle`, `offscreen` and `sidePanel` on Chromium. `optional_permissions`: `nativeMessaging`, `clipboardRead`. `optional_host_permissions`: `https://*/*`, `http://*/*`.
 - No static content scripts. Full mode calls `scripting.registerContentScripts` for `content` (isolated, `document_idle`, all frames, `matchOriginAsFallback`), `webauthn-bridge` (isolated, `document_start`) and `webauthn-main` (`MAIN`, `document_start`). Registration is reconciled on install, startup and `permissions.onRemoved`.
-- The `pk-server` origin is requested as its own host permission during onboarding, so sync works in minimal mode without general site access.
+- The `oriel-server` origin is requested as its own host permission during onboarding, so sync works in minimal mode without general site access.
 - `activeTab` does not cover cross-origin frames. Minimal mode therefore fills the top document and same-origin frames only, and the UI says so.
 - `idle` reports `locked` only on Chromium. Firefox reports just `idle`, and Safari has no such API. There only the inactivity deadline applies, and the options page states this.
 
@@ -130,7 +130,7 @@ deactivate: blur without menu, no continuation, or 30 s idle ─► disconnect e
 
 ### 7. Classification and grouping
 
-Scoring uses `scoring.json` and the precompiled lexicon from `pk-design`; weights live there, not here. Signals are gathered cheapest first and stop once a kind is decided by a valid `autocomplete` token. Label text is read from `labels`, `aria-labelledby`, `aria-label`, wrapping elements and, only for unresolved fields, a bounded walk of at most 3 ancestors and 200 characters.
+Scoring uses `scoring.json` and the precompiled lexicon from `oriel-design`; weights live there, not here. Signals are gathered cheapest first and stop once a kind is decided by a valid `autocomplete` token. Label text is read from `labels`, `aria-labelledby`, `aria-label`, wrapping elements and, only for unresolved fields, a bounded walk of at most 3 ancestors and 200 characters.
 
 Grouping: a `<form>` owner if present; otherwise the smallest ancestor containing the focused field, at least one other credential field or a submit-like control, and at most 40 inputs. Intent rules, in order:
 
@@ -190,7 +190,7 @@ A cross-origin frame cannot prove its own visibility from inside, so where Inter
 
 ### 11. Inline menu and clickjacking model
 
-**Host.** `<pk-{8 random letters} popover="manual">` with a closed shadow root containing one `<iframe>`. Inline `!important` styles on the host defeat author styles. It is appended to `documentElement`, or **inside the topmost open modal dialog**, because everything outside a modal dialog is inert. The page can still remove it, which only closes the menu.
+**Host.** `<oriel-{8 random letters} popover="manual">` with a closed shadow root containing one `<iframe>`. Inline `!important` styles on the host defeat author styles. It is appended to `documentElement`, or **inside the topmost open modal dialog**, because everything outside a modal dialog is inert. The page can still remove it, which only closes the menu.
 
 **Session token.** The background issues `{token, tabId, port, fieldRef, origin}`. The content script posts the token to the frame with the extension origin as `targetOrigin`; the frame presents it over its own Port, and the background confirms the frame belongs to the same tab. A page embedding the menu document has no token and sees nothing. `use_dynamic_url` SHOULD be enabled where it works, to make extension detection harder.
 
@@ -220,24 +220,24 @@ All seven cross-repo contracts below have been **accepted and incorporated** int
 
 | # | Provided by | Contract | Unblocks | Status |
 |---|---|---|---|---|
-| CR-1 | `@pk/core-wasm` | `encrypt_item(handle, item_json, ctx) -> Uint8Array` for save, update, passkeys and generator history | 2.6, 6.x | Settled in `p1` |
-| CR-2 | `@pk/core-wasm` | `opaque_register_start/finish`, `opaque_login_start/finish` | 2.5 | Settled in `p1` |
-| CR-3 | `@pk/core-wasm` + `pk-ipc-proto` | Extension as a Noise-XX hybrid endpoint (`pk-nm-host` is a blind relay): `bridge_identity_create`, `bridge_handshake_step`, `bridge_seal`, `bridge_open`, `bridge_fingerprint` | 8.x | Settled in `p1` |
-| CR-4 | `@pk/core-wasm` | `verify_agent_grant(grant, principal_keys, now, target) -> Result<GrantScope, PolicyError>` | 8.6 | Settled in `p1` |
-| CR-5 | `pk-ipc-proto` & `p7` | `fill/open { v, request_id, item_id, uri, expires_at }` and canonical `agent/fill` request/result (`filled_field_kinds`, `exposure`) | 8.5, 8.6 | Settled in `p1` & `p7` |
-| CR-6 | `@pk/core-wasm` & `pk-domain` | Explicit `user_verified: bool` input on `webauthn_create` and `webauthn_get` controlling the `UV` bit | 7.x | Settled in `p1` |
-| CR-7 | `pk-server` | Single-use 30 s device-bound WebSocket ticket via `POST /api/v1/sync/ws-ticket` -> `GET /api/v1/sync/ws?ticket=<opaque>` | 2.7 | Settled in `p2` |
+| CR-1 | `@oriel/core-wasm` | `encrypt_item(handle, item_json, ctx) -> Uint8Array` for save, update, passkeys and generator history | 2.6, 6.x | Settled in `p1` |
+| CR-2 | `@oriel/core-wasm` | `opaque_register_start/finish`, `opaque_login_start/finish` | 2.5 | Settled in `p1` |
+| CR-3 | `@oriel/core-wasm` + `oriel-ipc-proto` | Extension as a Noise-XX hybrid endpoint (`oriel-nm-host` is a blind relay): `bridge_identity_create`, `bridge_handshake_step`, `bridge_seal`, `bridge_open`, `bridge_fingerprint` | 8.x | Settled in `p1` |
+| CR-4 | `@oriel/core-wasm` | `verify_agent_grant(grant, principal_keys, now, target) -> Result<GrantScope, PolicyError>` | 8.6 | Settled in `p1` |
+| CR-5 | `oriel-ipc-proto` & `p7` | `fill/open { v, request_id, item_id, uri, expires_at }` and canonical `agent/fill` request/result (`filled_field_kinds`, `exposure`) | 8.5, 8.6 | Settled in `p1` & `p7` |
+| CR-6 | `@oriel/core-wasm` & `oriel-domain` | Explicit `user_verified: bool` input on `webauthn_create` and `webauthn_get` controlling the `UV` bit | 7.x | Settled in `p1` |
+| CR-7 | `oriel-server` | Single-use 30 s device-bound WebSocket ticket via `POST /api/v1/sync/ws-ticket` -> `GET /api/v1/sync/ws?ticket=<opaque>` | 2.7 | Settled in `p2` |
 
-Four more came up while the bridge and agent fills were built. CR-8 and CR-9 are released in `pk-core` v0.3.0. **CR-10 and CR-11 are not agreed yet** and need the Backend Master:
+Four more came up while the bridge and agent fills were built. CR-8 and CR-9 are released in `oriel-core` v0.3.0. **CR-10 and CR-11 are not agreed yet** and need the Backend Master:
 
 | # | Provided by | Contract | Until then |
 |---|---|---|---|
-| CR-8 | `pk-ipc-proto`, `@pk/core-wasm`, `p5` | `unlock/request` carries `response_key`, an X-Wing public key that is new for every request. `sealed_session_blob` in `unlock/response` is sealed to it: `seal_unlock_session` on the desktop, `bridge_unlock_start` and `bridge_unlock_finish` in the extension. `account_id` next to it names the account, only so that the extension can tell another account from a damaged answer | Released in `pk-core` v0.2.0, `account_id` in v0.3.0, and used by the extension. The desktop app (`p5`) still needs its side |
-| CR-9 | `pk-core`, `p5` | Message 1 commits to the identity and a random nonce of the extension, and message 3 opens the commitment. The five words depend only on that and on message 2, so nobody can vary message 3 until they match. `bridge_handshake_start` takes the identity. **Both sides must allow only one handshake per pairing**, or an attacker repeats it with one side until its words match those of the other | Released in `pk-core` v0.2.0 and used by the extension, which closes S-1 there. The desktop app (`p5`) still needs its side before release |
-| CR-10 | `pk-domain`, `p7` | In a grant: whether `fill-only` is allowed, and whether a browser under automation is forbidden. Also confirm that the **desktop app** signs grants with the identity key that the pairing pins, and not the agent with its own | `fill-only` is always refused, `AutomationControlled` never happens, and grants of any other key are refused |
-| CR-11 | `pk-ipc-proto` | `request_id` in `agent/fill-result`, and a message that says that the user has stopped all agents | Answers come in the order of the requests, and the desktop app learns of the stop from the next `PolicyDenied`. The spec's "the desktop is informed" is met only in that way |
+| CR-8 | `oriel-ipc-proto`, `@oriel/core-wasm`, `p5` | `unlock/request` carries `response_key`, an X-Wing public key that is new for every request. `sealed_session_blob` in `unlock/response` is sealed to it: `seal_unlock_session` on the desktop, `bridge_unlock_start` and `bridge_unlock_finish` in the extension. `account_id` next to it names the account, only so that the extension can tell another account from a damaged answer | Released in `oriel-core` v0.2.0, `account_id` in v0.3.0, and used by the extension. The desktop app (`p5`) still needs its side |
+| CR-9 | `oriel-core`, `p5` | Message 1 commits to the identity and a random nonce of the extension, and message 3 opens the commitment. The five words depend only on that and on message 2, so nobody can vary message 3 until they match. `bridge_handshake_start` takes the identity. **Both sides must allow only one handshake per pairing**, or an attacker repeats it with one side until its words match those of the other | Released in `oriel-core` v0.2.0 and used by the extension, which closes S-1 there. The desktop app (`p5`) still needs its side before release |
+| CR-10 | `oriel-domain`, `p7` | In a grant: whether `fill-only` is allowed, and whether a browser under automation is forbidden. Also confirm that the **desktop app** signs grants with the identity key that the pairing pins, and not the agent with its own | `fill-only` is always refused, `AutomationControlled` never happens, and grants of any other key are refused |
+| CR-11 | `oriel-ipc-proto` | `request_id` in `agent/fill-result`, and a message that says that the user has stopped all agents | Answers come in the order of the requests, and the desktop app learns of the stop from the next `PolicyDenied`. The spec's "the desktop is informed" is met only in that way |
 
-`pk-server` has the audit endpoint for agents, but its router is not mounted yet. Entries wait on the device.
+`oriel-server` has the audit endpoint for agents, but its router is not mounted yet. Entries wait on the device.
 
 **Why CR-3 matters:** `p1` describes the Noise channel between desktop, native host and agent. If it ends at the native host, that process sees the unlocked session in plaintext, and the five words cannot vouch for the extension. The design needs the extension to be the endpoint and the host to be a relay. Fallback if CR-3 is refused: unlock-with-desktop and agent fill are deferred; launcher open-and-fill, which carries no secret, still ships.
 
@@ -300,7 +300,7 @@ Triggers: `submit`; Enter or a submit-like click in a credential group; password
 ### 17. Test architecture
 
 - **Batch format.** `test/fixtures/<category>/<batch>.fixture.ts` holds several small cases `{ id, lang, html, expect }`. The runner materializes each to `index.html` + `expect.json` and serves it. This keeps many cases inside the 5-file delegation limit.
-- **Origins.** A local server maps `*.pk.test` hosts with a test certificate, so cross-origin, subdomain and public-suffix cases use real origins (`pk-core` has a debug-only PSL hook for `pk.test`).
+- **Origins.** A local server maps `*.pk.test` hosts with a test certificate, so cross-origin, subdomain and public-suffix cases use real origins (`oriel-core` has a debug-only PSL hook for `oriel.test`).
 - **Runners.** Classifier: Vitest browser mode with real layout. End to end: Playwright with Chrome for Testing; Puppeteer BiDi with Firefox. Clickjacking uses real input events from the browser driver, never dispatched events, 20 repetitions each.
 - **Holdout.** Written from the spec by an implementer who does not work on the engine, kept in `test/holdout/`, and excluded from every engine brief's readable files.
 
@@ -308,7 +308,7 @@ Triggers: `submit`; Enter or a submit-like click in a credential group; password
 // expect.json
 { "id": "de-login-03", "lang": "de", "intent": "sign-in",
   "fields": { "#benutzer": "username", "#kennwort": "currentPassword", "#suche": "mustNotFill" },
-  "steps": ["username", "currentPassword"], "submitState": { "user": "u@pk.test", "pass": "…" } }
+  "steps": ["username", "currentPassword"], "submitState": { "user": "u@oriel.test", "pass": "…" } }
 ```
 
 ### 18. Alternatives considered
@@ -321,7 +321,7 @@ Triggers: `submit`; Enter or a submit-like click in a credential group; password
 
 ## Risks / Trade-offs
 
-- **Firefox data-use declaration.** `required: ["none"]` holds because pk collects nothing and the only destination is a server the user runs. AMO could still read syncing encrypted vault data as transmitting authentication data. *Mitigation:* task 9.6 asks AMO before the first listed submission; the fallback is declaring `authenticationInfo`, which changes the install prompt, not the architecture.
+- **Firefox data-use declaration.** `required: ["none"]` holds because oriel collects nothing and the only destination is a server the user runs. AMO could still read syncing encrypted vault data as transmitting authentication data. *Mitigation:* task 9.6 asks AMO before the first listed submission; the fallback is declaring `authenticationInfo`, which changes the install prompt, not the architecture.
 - **No IntersectionObserver v2 in Firefox and Safari.** *Mitigation:* section 11 go/no-go with popup completion as the safe outcome.
 - **`execCommand` removal by browsers.** *Mitigation:* isolated, last-but-one strategy, covered by fixtures in every browser so removal is noticed in pre-release channels.
 - **Argon2id at 64 MiB in a suspended-prone background.** *Mitigation:* rehydration avoids repeated derivation; CI measures unlock on all three engines.

