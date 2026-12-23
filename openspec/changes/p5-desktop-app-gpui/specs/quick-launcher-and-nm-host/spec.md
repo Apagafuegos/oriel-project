@@ -75,18 +75,22 @@ The application SHALL detect installed supported browsers, register the host for
 - **THEN** it is listed as not supported with the reason
 
 ### Requirement: Pairing and Revocation
-Pairing SHALL require a mutual hybrid post-quantum handshake with the extension and user confirmation of the same five-word fingerprint in both applications. Pairing MUST be started by the user, expire after 2 minutes, and be listed with browser, profile label and last use. Revocation MUST take effect immediately.
+Pairing SHALL require a mutual hybrid post-quantum handshake with the extension and user confirmation of the same five-word fingerprint in both applications. Pairing MUST be started by the user, expire after 2 minutes, accept only one handshake, and be listed with browser, profile label and last use. Revocation MUST take effect immediately.
 
 #### Scenario: Unrequested pairing attempt
 - **WHEN** an extension starts pairing while pairing mode is off
 - **THEN** the desktop refuses without showing a prompt that could be clicked by accident
+
+#### Scenario: Repeated handshake while pairing
+- **WHEN** a second first handshake message arrives during one pairing, or its handshake fails
+- **THEN** the pairing ends without words to confirm, and only the user can start a new one
 
 #### Scenario: Revoked browser
 - **WHEN** the user revokes a paired browser while it is connected
 - **THEN** its connection closes and later requests fail with `UntrustedPeer`
 
 ### Requirement: Browser Unlock Requests
-For an unlock request from a paired extension, the desktop SHALL ask for biometric or password approval naming the browser, unless it is unlocked and automatic approval was chosen for that browser. The session MUST be sealed to the extension's request key. Requests MUST be limited to one prompt at a time and three per minute.
+For an unlock request from a paired extension, the desktop SHALL ask for biometric or password approval naming the browser, unless it is unlocked and automatic approval was chosen for that browser. The session MUST be sealed to the `response_key` of that request. Requests MUST be limited to one prompt at a time and three per minute.
 
 #### Scenario: Prompt flooding
 - **WHEN** a paired extension sends 20 unlock requests in 10 seconds

@@ -228,12 +228,12 @@ All seven cross-repo contracts below have been **accepted and incorporated** int
 | CR-6 | `@pk/core-wasm` & `pk-domain` | Explicit `user_verified: bool` input on `webauthn_create` and `webauthn_get` controlling the `UV` bit | 7.x | Settled in `p1` |
 | CR-7 | `pk-server` | Single-use 30 s device-bound WebSocket ticket via `POST /api/v1/sync/ws-ticket` -> `GET /api/v1/sync/ws?ticket=<opaque>` | 2.7 | Settled in `p2` |
 
-Four more came up while the bridge and agent fills were built. **None is agreed yet**; they need the Backend Master:
+Four more came up while the bridge and agent fills were built. CR-8 and CR-9 are released in `pk-core` v0.2.0. **CR-10 and CR-11 are not agreed yet** and need the Backend Master:
 
 | # | Provided by | Contract | Until then |
 |---|---|---|---|
-| CR-8 | `pk-ipc-proto`, `@pk/core-wasm`, `p5` | A public key in `unlock/request`, and a session in `unlock/response` that is sealed to it, as the spec requires | Only the channel protects the session. Its keys are new for each connection, and the native host cannot read it. 8.4 stays open |
-| CR-9 | `pk-core`, `p5` | A commitment in the pairing handshake, or a longer fingerprint. Five words from a list of 64 are only 30 bits, and message 3 can be varied until the words match, so an attacker in the middle can look for a match within the five minutes of a pairing | High risk while pairing with an attacker on the machine or in the native host. Must be fixed before release |
+| CR-8 | `pk-ipc-proto`, `@pk/core-wasm`, `p5` | `unlock/request` carries `response_key`, an X-Wing public key that is new for every request. `sealed_session_blob` in `unlock/response` is sealed to it: `seal_unlock_session` on the desktop, `bridge_unlock_start` and `bridge_unlock_finish` in the extension | Released in `pk-core` v0.2.0. The extension still uses v0.1.1, where only the channel protects the session. 8.4 stays open |
+| CR-9 | `pk-core`, `p5` | Message 1 commits to the identity and a random nonce of the extension, and message 3 opens the commitment. The five words depend only on that and on message 2, so nobody can vary message 3 until they match. `bridge_handshake_start` takes the identity. **Both sides must allow only one handshake per pairing**, or an attacker repeats it with one side until its words match those of the other | Released in `pk-core` v0.2.0. v0.1.1 has the high risk S-1 while pairing. Must reach the extension and the desktop app before release |
 | CR-10 | `pk-domain`, `p7` | In a grant: whether `fill-only` is allowed, and whether a browser under automation is forbidden. Also confirm that the **desktop app** signs grants with the identity key that the pairing pins, and not the agent with its own | `fill-only` is always refused, `AutomationControlled` never happens, and grants of any other key are refused |
 | CR-11 | `pk-ipc-proto` | `request_id` in `agent/fill-result`, and a message that says that the user has stopped all agents | Answers come in the order of the requests, and the desktop app learns of the stop from the next `PolicyDenied`. The spec's "the desktop is informed" is met only in that way |
 
