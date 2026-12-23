@@ -107,7 +107,7 @@
 - [x] 9.3 [MASTER-ONLY] Run the complete corpus including holdout and fix engine causes until every accuracy and safety threshold passes in Chrome and Firefox. Verify: `pnpm corpus:check && pnpm corpus:score --gate --holdout && pnpm test:safety --repeat 20`.
   > Note: The holdout has to reach the overall limits only, not those per language, because it has just a few fields per language. Russian finds 10 of 12 there.
 - [x] 9.4 [MASTER-ONLY] Perform a security review of the message boundary, overlay, WebAuthn bridge and agent fill, and record findings and resolutions in `docs/security-review.md`. Verify: no open high or medium findings, and `pnpm audit --prod` is clean.
-  > Note: Reviewed in `docs/security-review.md`. S-1 and S-6 are fixed with `pk-core` v0.2.0. S-7 (low) is open.
+  > Note: Reviewed in `docs/security-review.md`. No finding is open.
 - [x] 9.5 [DELEGATE: pi-deepseek] Implement the release workflow: reproducible Chromium zip, Firefox xpi with source archive, Safari bundle and checksums. Files: `.github/workflows/release.yml`, `scripts/{package,checksums}.ts`. Verify: two clean `pnpm release:dry-run` runs give identical checksums.
 - [ ] 9.6 [MASTER-ONLY] Prepare store listings and permission justifications, confirm with AMO that `required: ["none"]` is acceptable for user-hosted encrypted sync, and test the Safari bundle in the `pk-apple` container. Verify: the AMO answer is recorded in `docs/store-review.md`, and the macOS Safari smoke test passes.
   > Note: `docs/store-review.md` has the texts, the reasons and the question for AMO. Sending it and the Safari test are open.

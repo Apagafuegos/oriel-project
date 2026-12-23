@@ -72,6 +72,13 @@ When a site requests conditional creation right after a password sign-in, the ex
 - **WHEN** the site requests conditional creation for the same account
 - **THEN** a passkey is stored with that login and a notice offers undo
 
+### Requirement: No Repeated Prompts After a Refusal
+After the user refuses a passkey prompt or the unlock before it, the extension SHALL NOT open another one for pages in that tab until the user has clicked or pressed a key there. Until then, such requests MUST fail with `NotAllowedError`.
+
+#### Scenario: Page asks again at once
+- **WHEN** a page requests a passkey again right after the user said no, without a click in between
+- **THEN** no window opens and the page receives a `NotAllowedError`
+
 ### Requirement: Passkey Creation Rules
 Creation SHALL honor `excludeCredentials`, supported algorithms, resident-key and authenticator-attachment options. A new passkey MUST be stored and acknowledged by the local encrypted cache before the page receives the result. Security-key-only requests MUST go to the native implementation.
 
