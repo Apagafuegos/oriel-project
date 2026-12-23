@@ -78,7 +78,7 @@ At unlock, summaries (no secrets) are decrypted in chunks into an `Arc<[ItemSumm
 | Windows | `KeyCredentialManager` signs a fixed random challenge; HKDF of the signature is the wrapping key | Unwrap fails | Relies on the signature being deterministic (RSA PKCS#1 v1.5); checked at enrollment by signing twice |
 | Linux | Secret Service item + polkit check in our process | Not detectable | polkit authorizes, it does not encrypt: a process of the same user can read an unlocked keyring. An optional PIN adds an Argon2id layer |
 
-A `LAContext` boolean or a polkit "yes" alone never unlocks: the secret must come from the protected store. The wrapped secret is a `oriel-core` session blob, not the master password.
+A `LAContext` boolean or a polkit "yes" alone never unlocks: the secret must come from the protected store. The wrapped secret is an `oriel-core` session blob, not the master password.
 
 ```rust
 #[async_trait] pub trait BiometricVault: Send + Sync {
