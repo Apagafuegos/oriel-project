@@ -31,7 +31,7 @@ The extension needs its identity before the vault is unlocked, so it cannot be e
 
 ## Package size
 
-The code that the `psl` crate generates took the file to 1,037 KB with gzip, over the budget of 900 KB. `pk-domain` now searches the same rules as sorted text (819 KB in total). Tests compare both for every rule. They differ for 25 names, where the crate overlooks a wildcard.
+The code that the `psl` crate generates took the file to 1,037 KB with gzip, over the budget of 900 KB. `oriel-domain` now searches the same rules as sorted text (819 KB in total). Tests compare both for every rule. They differ for 25 names, where the crate overlooks a wildcard.
 
 ## Asynchronous functions
 

@@ -6,18 +6,18 @@ Define the opaque secret handle protocol (`pk_ref:<ulid>`), metadata-only vault 
 ## ADDED Requirements
 
 ### Requirement: Opaque Secret Handles and Metadata-Only Discovery
-`pk-agent` SHALL expose `list_secret_handles` and `get_secret_metadata` returning strictly non-secret metadata: opaque handle (`pk_ref:<ulid>`), title, item kind (`login`, `api_key`, `ssh_key`, `custom`), field names, bound `allowed_domains`, and tags. Plaintext secret bytes MUST NEVER appear in any MCP response, error message, log line, or agent-mode CLI output.
+`oriel-agent` SHALL expose `list_secret_handles` and `get_secret_metadata` returning strictly non-secret metadata: opaque handle (`pk_ref:<ulid>`), title, item kind (`login`, `api_key`, `ssh_key`, `custom`), field names, bound `allowed_domains`, and tags. Plaintext secret bytes MUST NEVER appear in any MCP response, error message, log line, or agent-mode CLI output.
 
 #### Scenario: Agent searches for GitHub API credentials
 - **WHEN** an authenticated AI agent calls `list_secret_handles(query: "github", domain: "api.github.com")`
-- **THEN** `pk-agent` returns matching handles such as `{handle: "pk_ref:01J...", label: "GitHub Automation PAT", kind: "api_key", fields: ["token"], allowed_domains: ["api.github.com"]}` with zero secret characters anywhere in the payload
+- **THEN** `oriel-agent` returns matching handles such as `{handle: "pk_ref:01J...", label: "GitHub Automation PAT", kind: "api_key", fields: ["token"], allowed_domains: ["api.github.com"]}` with zero secret characters anywhere in the payload
 
 #### Scenario: No plaintext retrieval endpoint exists in agent mode
 - **WHEN** an agent attempts to inspect a handle via `get_secret_metadata` or triggers a malformed/invalid field reference error
-- **THEN** `pk-agent` returns metadata or a sanitized error code (`InvalidFieldReference`) without ever echoing resolved secret bytes
+- **THEN** `oriel-agent` returns metadata or a sanitized error code (`InvalidFieldReference`) without ever echoing resolved secret bytes
 
 ### Requirement: Blind Secret Generation and Vault Storage
-`pk-agent` SHALL expose `generate_and_store_secret(label, kind, policy, allowed_domains, folder, tags)` supporting strong passwords, passphrases, random API tokens, and Ed25519 SSH keypairs. The secret MUST be generated strictly inside the trusted vault boundary (`pk-desktop` / `pk-core` CSPRNG), persisted encrypted in the user's vault, and return ONLY the newly minted `pk_ref:<ulid>` handle, metadata, and (for SSH keys) the **public key** and fingerprint.
+`oriel-agent` SHALL expose `generate_and_store_secret(label, kind, policy, allowed_domains, folder, tags)` supporting strong passwords, passphrases, random API tokens, and Ed25519 SSH keypairs. The secret MUST be generated strictly inside the trusted vault boundary (`oriel-desktop` / `oriel-core` CSPRNG), persisted encrypted in the user's vault, and return ONLY the newly minted `pk_ref:<ulid>` handle, metadata, and (for SSH keys) the **public key** and fingerprint.
 
 #### Scenario: Agent provisions a new service password without seeing it
 - **WHEN** an agent calls `generate_and_store_secret(label: "Staging DB", kind: "login", policy: {length: 32, symbols: true}, allowed_domains: ["staging-db.internal"])`

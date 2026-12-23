@@ -50,7 +50,7 @@ Framework fixtures SHALL cover React 19, Vue 3, Angular 20, Svelte 5, Lit and St
 - **THEN** the fixture fails
 
 ### Requirement: Cross-Browser End-to-End Runs
-Every pull request SHALL run the packaged extension end to end in Chrome for Testing and Firefox. Every release candidate SHALL also run on the previous stable versions, and the Safari bundle MUST pass a scripted smoke test in the `pk-apple` container on macOS.
+Every pull request SHALL run the packaged extension end to end in Chrome for Testing and Firefox. Every release candidate SHALL also run on the previous stable versions, and the Safari bundle MUST pass a scripted smoke test in the `oriel-apple` container on macOS.
 
 #### Scenario: Firefox-only regression
 - **WHEN** a change passes in Chromium but fails a login fixture in Firefox

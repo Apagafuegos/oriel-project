@@ -2,18 +2,18 @@
 
 ## Context
 
-`pk-agent` is the Priority-7 independent Rust repository (developed LAST, after `p1`–`p6` are live) delivering both a developer CLI (`pk`) and an official Rust MCP server (`pk mcp` via `rmcp`) implementing Password Keeper's **Zero-Exposure ("Hidden-but-Usable") Blind Secret Architecture**.
+`oriel-agent` is the Priority-7 independent Rust repository (developed LAST, after `p1`–`p6` are live) delivering both a developer CLI (`oriel`) and an official Rust MCP server (`oriel mcp` via `rmcp`) implementing Oriel's **Zero-Exposure ("Hidden-but-Usable") Blind Secret Architecture**.
 
 ```text
 [ AI Agent / LLM Host ]  ──(MCP stdio / streamable-http: opaque pk_ref handles ONLY)──►
-[ pk-agent (Rust binary) ]
+[ oriel-agent (Rust binary) ]
    ├── Policy & Grant Verifier (Ed25519 + ML-DSA-65, GRL check)
    ├── Blind HTTP Proxy (domain-bound, DNS-pinned SSRF guard, redirect guard, streaming redactor)
    ├── Blind Subprocess Runner (strict binary allowlist, env/memfd inject, streaming redactor)
-   └── Noise-XX Hybrid IPC Client ──► [ pk-desktop (or headless pk-vaultd) ]
-                                           ├── HITL Approval UI + Audit Log (pk-store)
-                                           ├── Vault Decrypt / Blind Secret Generator (pk-core)
-                                           └── pk-nm-host ──► [ pk-extension (agent/fill) ]
+   └── Noise-XX Hybrid IPC Client ──► [ oriel-desktop (or headless oriel-vaultd) ]
+                                           ├── HITL Approval UI + Audit Log (oriel-store)
+                                           ├── Vault Decrypt / Blind Secret Generator (oriel-core)
+                                           └── oriel-nm-host ──► [ oriel-extension (agent/fill) ]
 ```
 
 ## Goals / Non-Goals
@@ -29,10 +29,10 @@
 
 ## Decisions
 
-### 1. Trust Boundary Separation (`pk-agent` ↔ `pk-desktop` / `pk-vaultd`)
-- By default, `pk-agent` does **NOT** hold the user's `UserKey` on disk or in its own config. It authenticates as a registered agent principal (`Ed25519 + ML-DSA-65`) to `pk-desktop` over the Noise-XX hybrid IPC channel (`pk-ipc-proto`).
-- `pk-desktop` resolves ONLY the single field authorized by a valid `AgentGrant` + user HITL approval, returning it over the encrypted IPC channel strictly into `pk-agent`'s `Zeroizing<SecretString>` memory for the millisecond duration of the proxy/exec call, then immediately zeroizing it.
-- For headless CI/server environments without `pk-desktop`, an optional headless `pk-vaultd` mode unlocks a dedicated sub-vault/collection scoped specifically for automation rather than the user's entire personal vault.
+### 1. Trust Boundary Separation (`oriel-agent` ↔ `oriel-desktop` / `oriel-vaultd`)
+- By default, `oriel-agent` does **NOT** hold the user's `UserKey` on disk or in its own config. It authenticates as a registered agent principal (`Ed25519 + ML-DSA-65`) to `oriel-desktop` over the Noise-XX hybrid IPC channel (`oriel-ipc-proto`).
+- `oriel-desktop` resolves ONLY the single field authorized by a valid `AgentGrant` + user HITL approval, returning it over the encrypted IPC channel strictly into `oriel-agent`'s `Zeroizing<SecretString>` memory for the millisecond duration of the proxy/exec call, then immediately zeroizing it.
+- For headless CI/server environments without `oriel-desktop`, an optional headless `oriel-vaultd` mode unlocks a dedicated sub-vault/collection scoped specifically for automation rather than the user's entire personal vault.
 
 ### 2. Streaming Multi-Encoding Redactor Architecture
 - Built on `aho-corasick` (DFA mode, linear `O(n)` scan time with zero ReDoS risk).
@@ -46,7 +46,7 @@
 - **Compression:** Automatically decode `gzip`, `deflate`, and `br` streams before scanning; refuse opaque binary responses (e.g., `application/octet-stream` unless allowlisted) so a server cannot sneak a secret back inside an image/zip.
 
 ### 3. Defense Against Prompt-Injection Exfiltration Channels
-| Attack Vector | Defense in `pk-agent` |
+| Attack Vector | Defense in `oriel-agent` |
 |---|---|
 | Direct ask ("print my API key") | No plaintext-read MCP tool exists; only `pk_ref` handles & metadata returned. |
 | Exfiltrate to attacker URL (`POST https://evil.com`) | Strict `allowed_domains` binding on BOTH the vault item AND `AgentGrant`; fails before secret resolution. |
@@ -57,7 +57,7 @@
 | Timing / side-channel oracle via brute-force probing | Per-grant `max_uses` and strict sliding-window rate limits + HITL approval + audit alerts on `redaction_count > 0`. |
 
 ### 4. Official `rmcp` SDK (`stdio` + `streamable-http`)
-- Uses `rmcp` (`server`, `macros`, `schemars`, `transport-io`, `transport-streamable-http-server`) in a single static binary (`pk mcp`), avoiding Node/Python runtime bloat and guaranteeing `< 20 MB` idle RSS.
+- Uses `rmcp` (`server`, `macros`, `schemars`, `transport-io`, `transport-streamable-http-server`) in a single static binary (`oriel mcp`), avoiding Node/Python runtime bloat and guaranteeing `< 20 MB` idle RSS.
 
 ## Risks / Trade-offs
 

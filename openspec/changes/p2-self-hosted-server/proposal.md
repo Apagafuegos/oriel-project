@@ -2,11 +2,11 @@
 
 ## Why
 
-Password Keeper (`pk`) must run anywhere a user wants to self-host — as a single lightweight binary on a bare Linux/macOS/Windows server, as a systemd daemon, or inside a minimal Docker container — without sacrificing security, sync speed, or Bitwarden feature parity. Existing self-hosted stacks often require heavy runtimes or compromise on modern post-quantum transport, zero-knowledge authentication, or future AI agent governance.
+Oriel (`oriel`) must run anywhere a user wants to self-host — as a single lightweight binary on a bare Linux/macOS/Windows server, as a systemd daemon, or inside a minimal Docker container — without sacrificing security, sync speed, or Bitwarden feature parity. Existing self-hosted stacks often require heavy runtimes or compromise on modern post-quantum transport, zero-knowledge authentication, or future AI agent governance.
 
 ## What Changes
 
-Introduce the **`pk-server`** repository (Priority 2, owned by Backend Master `antigravity/gemini-4-neon`): a high-performance, zero-knowledge Rust server built on `axum`, `tokio`, `sqlx`, and `rustls` (`aws-lc-rs`) consuming `pk-core`:
+Introduce the **`oriel-server`** repository (Priority 2, owned by Backend Master `antigravity/gemini-4-neon`): a high-performance, zero-knowledge Rust server built on `axum`, `tokio`, `sqlx`, and `rustls` (`aws-lc-rs`) consuming `oriel-core`:
 - Zero-knowledge hybrid `OPAQUE + ML-KEM-768` registration/login, rotating session tokens, account MFA (TOTP + WebAuthn), and hybrid post-quantum TLS 1.3 (`X25519MLKEM768`).
 - Dual-database engine: embedded SQLite (WAL mode, zero external dependencies) by default, and PostgreSQL 16+ for multi-user/HA deployments.
 - Monotonic revision-based delta sync, real-time WebSocket push notifications (carrying opaque revision numbers only), optional UnifiedPush/FCM mobile wake-up pings, and chunked encrypted attachment storage (local FS or S3-compatible).
@@ -28,6 +28,6 @@ Introduce the **`pk-server`** repository (Priority 2, owned by Backend Master `a
 
 ## Impact
 
-- Target repository: **`pk-server`** (new independent Rust repository).
-- Depends on `pk-core` (`pk-crypto`, `pk-domain`).
-- Publishes versioned OpenAPI 3.1 schema, static binaries, and OCI Docker images consumed by all clients (`pk-extension`, `pk-desktop`, `pk-mobile-android`, `pk-apple`, `pk-agent`).
+- Target repository: **`oriel-server`** (new independent Rust repository).
+- Depends on `oriel-core` (`oriel-crypto`, `oriel-domain`).
+- Publishes versioned OpenAPI 3.1 schema, static binaries, and OCI Docker images consumed by all clients (`oriel-extension`, `oriel-desktop`, `oriel-mobile-android`, `oriel-apple`, `oriel-agent`).

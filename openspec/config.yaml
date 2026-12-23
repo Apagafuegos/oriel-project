@@ -1,23 +1,23 @@
 schema: spec-driven
 
 context: |
-  Password Keeper (`pk`) is a self-hosted, zero-knowledge, post-quantum replacement
+  Oriel (`oriel`) is a self-hosted, zero-knowledge, post-quantum replacement
   for Bitwarden (full feature parity + improvements; custom protocol, not Bitwarden wire-compatible).
-  This repository (`password-keeper-project`) is the central OpenSpec planning, architecture,
+  This repository (`oriel-project`) is the central OpenSpec planning, architecture,
   and governance hub. Implementations live in separate repositories (strictly NO monorepo):
-    - pk-core (Rust: PQ crypto, domain models, URI/PSL matching, WebAuthn, pk-store SQLCipher, WASM, UniFFI)
-    - pk-server (Rust Axum: self-hosted single-binary + Docker, SQLite/Postgres, delta sync, WebSocket, proxies, agent scaffolding)
-    - pk-design (W3C DTCG tokens, Style Dictionary outputs, Lucide icons, 13-language autofill lexicon, i18n copy)
-    - pk-extension (WXT + strict TS + SolidJS + vanilla TS content script + pk-core-wasm; Chromium, Firefox, Safari MV3)
-    - pk-desktop (Rust + pinned GPUI + pk-ui wrapper + gpui-component + pk-nm-host + SSH agent + Quick Launcher)
-    - pk-mobile-android (Kotlin + Jetpack Compose + UniFFI pk-core-android + AutofillService + CredentialProviderService)
-    - pk-apple (Swift + SwiftUI + PkCore.xcframework; iOS app, iOS/macOS Credential Provider, Safari Web Extension wrapper)
-    - pk-agent (Rust CLI + rmcp MCP server: zero-exposure blind secret handles, blind HTTP proxy, blind exec, blind browser fill)
+    - oriel-core (Rust: PQ crypto, domain models, URI/PSL matching, WebAuthn, oriel-store SQLCipher, WASM, UniFFI)
+    - oriel-server (Rust Axum: self-hosted single-binary + Docker, SQLite/Postgres, delta sync, WebSocket, proxies, agent scaffolding)
+    - oriel-design (W3C DTCG tokens, Style Dictionary outputs, Lucide icons, 13-language autofill lexicon, i18n copy)
+    - oriel-extension (WXT + strict TS + SolidJS + vanilla TS content script + oriel-core-wasm; Chromium, Firefox, Safari MV3)
+    - oriel-desktop (Rust + pinned GPUI + oriel-ui wrapper + gpui-component + oriel-nm-host + SSH agent + Quick Launcher)
+    - oriel-mobile-android (Kotlin + Jetpack Compose + UniFFI oriel-core-android + AutofillService + CredentialProviderService)
+    - oriel-apple (Swift + SwiftUI + OrielCore.xcframework; iOS app, iOS/macOS Credential Provider, Safari Web Extension wrapper)
+    - oriel-agent (Rust CLI + rmcp MCP server: zero-exposure blind secret handles, blind HTTP proxy, blind exec, blind browser fill)
 
   Multi-agent workflow ownership:
-    - Backend Master: antigravity/gemini-4-neon (owns pk-core, pk-server, pk-agent core)
+    - Backend Master: antigravity/gemini-4-neon (owns oriel-core, oriel-server, oriel-agent core)
       -> delegates bounded implementation to pi/fireworks/accounts/fireworks/routers/deepseek-flash-latest
-    - Frontend Master: claudeAgent/claude-opus-5-5 (owns pk-design, pk-extension, pk-desktop, pk-mobile-android, pk-apple, agent browser fill bridge)
+    - Frontend Master: claudeAgent/claude-opus-5-5 (owns oriel-design, oriel-extension, oriel-desktop, oriel-mobile-android, oriel-apple, agent browser fill bridge)
       -> delegates bounded implementation to acpRegistry_mistral_vibe/deepseek-v4-1-flash-1017 and pi/fireworks/accounts/fireworks/routers/deepseek-flash-latest
 
   Security invariants across all repos:

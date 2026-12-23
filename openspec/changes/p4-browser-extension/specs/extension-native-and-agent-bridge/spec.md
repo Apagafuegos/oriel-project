@@ -6,7 +6,7 @@ Define the authenticated channel between the extension and the desktop applicati
 ## ADDED Requirements
 
 ### Requirement: Registered Native Host Only
-The extension SHALL communicate with the desktop only through the native messaging host `com.pk.bridge`, opened on demand when the feature is enabled. The native messaging permission MUST be optional and requested when the user starts pairing. The extension MUST work fully without a desktop application.
+The extension SHALL communicate with the desktop only through the native messaging host `com.oriel.bridge`, opened on demand when the feature is enabled. The native messaging permission MUST be optional and requested when the user starts pairing. The extension MUST work fully without a desktop application.
 
 #### Scenario: Desktop is not installed
 - **WHEN** the user enables desktop integration and the host is missing
@@ -95,7 +95,7 @@ Agent fills SHALL default to `fill-and-submit`: fill, submit immediately, and cl
 - **THEN** the extension returns `PolicyDenied` and fills nothing
 
 ### Requirement: Visible Agent Activity
-Every agent fill SHALL show "Filled by agent via PK" with the agent's name in extension-origin UI in the page for at least 5 seconds, and mark the toolbar icon. The user MUST be able to stop agent fills immediately from that notice. If the notice cannot be shown visibly, the fill MUST NOT proceed.
+Every agent fill SHALL show "Filled by agent via Oriel" with the agent's name in extension-origin UI in the page for at least 5 seconds, and mark the toolbar icon. The user MUST be able to stop agent fills immediately from that notice. If the notice cannot be shown visibly, the fill MUST NOT proceed.
 
 #### Scenario: User stops an agent
 - **WHEN** the user chooses "Stop agent" in the notice

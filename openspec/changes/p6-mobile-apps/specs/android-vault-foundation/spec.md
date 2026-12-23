@@ -17,7 +17,7 @@ The app SHALL support Android 10 (API 29) and later, target API 36, run on arm64
 - **THEN** the layout changes to two panes and the unsaved input is kept
 
 ### Requirement: Shared Encrypted Store Only
-Vault data SHALL be stored only through the encrypted store in `pk-core-android`. The app MUST NOT keep vault content in another database, preferences, saved instance state, logs, notifications or backups, and MUST exclude its data from cloud backup and device transfer.
+Vault data SHALL be stored only through the encrypted store in `oriel-core-android`. The app MUST NOT keep vault content in another database, preferences, saved instance state, logs, notifications or backups, and MUST exclude its data from cloud backup and device transfer.
 
 #### Scenario: Storage inspection
 - **WHEN** a test vault with marker strings is used and the app's private directory is then inspected

@@ -2,7 +2,7 @@
 
 > **Delegation rule:** The Frontend Master (`claudeAgent/claude-opus-5-5`) implements `[MASTER-ONLY]` tasks directly. `[DELEGATE: pi-deepseek]` goes to `pi/fireworks/accounts/fireworks/routers/deepseek-flash-latest`; `[DELEGATE: vibe-deepseek]` goes to `acpRegistry_mistral_vibe/deepseek-v4-1-flash-1017`.
 > **Every DeepSeek prompt MUST begin with:** `"Don't overthink too much. Do exactly this bounded task, then stop."`
-> Every delegated task is capped at 300 changed lines and 5 files, excluding files under `generated/`. All paths are in the `pk-design` repository.
+> Every delegated task is capped at 300 changed lines and 5 files, excluding files under `generated/`. All paths are in the `oriel-design` repository.
 
 ## 1. Repository Foundation
 
@@ -15,21 +15,21 @@
 - [x] 2.2 [DELEGATE: pi-deepseek] Implement `build/lint-tokens.ts` (alias resolution, literal ban in semantic files, mode parity, required `$description`) and `build/contrast.ts` (unrounded WCAG ratio, 4.5 text, 3.0 UI, 7.0 high-contrast text, undeclared-foreground failure), with tests. Files: those two plus `test/{lint,contrast}.test.ts`. Verify: `pnpm vitest run lint contrast && pnpm tokens:lint && pnpm tokens:contrast`.
 - [x] 2.3 [DELEGATE: pi-deepseek] Author `tokens/primitive/{dimension,typography,motion}.json`: 4 px spacing scale, radii, elevation, layer order, target sizes, type scale with JetBrains Mono `typography.secret`, durations and reduced-motion variants. Verify: `pnpm tokens:lint`.
 - [x] 2.4 [MASTER-ONLY] Implement the Style Dictionary config and the CSS and TypeScript formats as the reference pattern, including the do-not-edit header and the normalized JSON dump. Verify: `pnpm tokens:build && pnpm vitest run format-css format-ts`.
-- [x] 2.5 [DELEGATE: pi-deepseek] Implement the Rust format and the dependency-free `pk-theme` crate following 2.4. Files: `build/formats/rust.ts`, `packages/pk-theme/{Cargo.toml,src/lib.rs}`, `test/format-rust.test.ts`. Verify: `pnpm tokens:build && cargo clippy --manifest-path packages/pk-theme/Cargo.toml -- -D warnings`.
+- [x] 2.5 [DELEGATE: pi-deepseek] Implement the Rust format and the dependency-free `oriel-theme` crate following 2.4. Files: `build/formats/rust.ts`, `packages/oriel-theme/{Cargo.toml,src/lib.rs}`, `test/format-rust.test.ts`. Verify: `pnpm tokens:build && cargo clippy --manifest-path packages/oriel-theme/Cargo.toml -- -D warnings`.
 - [x] 2.6 [DELEGATE: pi-deepseek] Implement the Kotlin format and Gradle package following 2.4. Files: `build/formats/kotlin.ts`, `packages/android/{build.gradle.kts,settings.gradle.kts}`, `test/format-kotlin.test.ts`. Verify: `pnpm vitest run format-kotlin && ./gradlew -p packages/android assembleRelease`.
-- [x] 2.7 [DELEGATE: pi-deepseek] Implement the Swift format and `PkDesign` SwiftPM package following 2.4. Files: `build/formats/swift.ts`, `packages/apple/Package.swift`, `test/format-swift.test.ts`. Verify: `pnpm vitest run format-swift`, and `swift build --package-path packages/apple` on the macOS CI runner.
+- [x] 2.7 [DELEGATE: pi-deepseek] Implement the Swift format and `OrielDesign` SwiftPM package following 2.4. Files: `build/formats/swift.ts`, `packages/apple/Package.swift`, `test/format-swift.test.ts`. Verify: `pnpm vitest run format-swift`, and `swift build --package-path packages/apple` on the macOS CI runner.
 - [x] 2.8 [DELEGATE: pi-deepseek] Implement `build/parity.ts` comparing the five normalized dumps and the `pnpm drift` command (clean regenerate plus `git diff --exit-code generated/`), with a test that injects a wrong unit. Verify: `pnpm vitest run parity && pnpm drift`.
 
 ## 3. Icons
 
-- [x] 3.1 [MASTER-ONLY] Define `icons/registry.json` semantic names for all `pk-domain` item types, vault states and actions, plus SVG safety rules in `build/icons/validate.ts` with rejection tests for scripts, handlers, external references and `foreignObject`. Verify: `pnpm vitest run icons-validate && pnpm icons:check`.
+- [x] 3.1 [MASTER-ONLY] Define `icons/registry.json` semantic names for all `oriel-domain` item types, vault states and actions, plus SVG safety rules in `build/icons/validate.ts` with rejection tests for scripts, handlers, external references and `foreignObject`. Verify: `pnpm vitest run icons-validate && pnpm icons:check`.
 - [x] 3.2 [DELEGATE: pi-deepseek] Implement the sprite and standalone-SVG emitters (`build/icons/{sprite,standalone}.ts`) with per-icon 2 KB and sprite 40 KB gz limits and tests. Verify: `pnpm icons:build && pnpm vitest run icons-sprite`.
 - [x] 3.3 [DELEGATE: pi-deepseek] Implement the VectorDrawable emitter and a 24 px visual comparison test with a 2 percent threshold. Files: `build/icons/vector-drawable.ts`, `test/icons-visual.test.ts`. Verify: `pnpm icons:build && pnpm vitest run icons-visual`.
 - [x] 3.4 [DELEGATE: vibe-deepseek] Fill `icons/sf-symbols.json`, mapping each registry name to an SF Symbol, its minimum iOS and macOS version, and a fallback asset name. Verify: `pnpm icons:check`.
 
 ## 4. Shared Copy
 
-- [x] 4.1 [MASTER-ONLY] Author `i18n/en.json` and `i18n/meta.json` (description, tags, `machine` flag), including all `security`-tagged strings and the exact agent-fill notice "Filled by agent via PK". Verify: `pnpm i18n:check --locale en`.
+- [x] 4.1 [MASTER-ONLY] Author `i18n/en.json` and `i18n/meta.json` (description, tags, `machine` flag), including all `security`-tagged strings and the exact agent-fill notice "Filled by agent via Oriel". Verify: `pnpm i18n:check --locale en`.
 - [x] 4.2 [DELEGATE: pi-deepseek] Implement `build/i18n/validate.ts` (placeholder parity, plural categories, security-key coverage, coverage report) with tests. Verify: `pnpm vitest run i18n-validate`.
 - [x] 4.3 [DELEGATE: vibe-deepseek] Translate `i18n/{es,fr,pt,it}.json`, marking new entries `machine: true` in the returned report. Verify: `pnpm i18n:check --locale es,fr,pt,it`.
 - [x] 4.4 [DELEGATE: vibe-deepseek] Translate `i18n/{de,nl,pl,tr}.json` under the same rules. Verify: `pnpm i18n:check --locale de,nl,pl,tr`.

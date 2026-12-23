@@ -2,18 +2,18 @@
 
 ## Context
 
-`pk-desktop` is the Priority-5 repository. It links `pk-core` natively, so it has no foreign-function boundary, and it is the only client that brokers trust for others: browsers, SSH clients and, in Phase 7, agents.
+`oriel-desktop` is the Priority-5 repository. It links `oriel-core` natively, so it has no foreign-function boundary, and it is the only client that brokers trust for others: browsers, SSH clients and, in Phase 7, agents.
 
 ```text
-pk-desktop/                      # Cargo workspace, edition 2024
+oriel-desktop/                      # Cargo workspace, edition 2024
 ├── crates/
-│   ├── pk-ui/                   # the ONLY crate importing gpui / gpui-component
-│   ├── pk-app/                  # binary: views, view models, app wiring
-│   ├── pk-services/             # Tokio side: vault, sync, search, health, import (no UI types)
-│   ├── pk-platform/             # keyring, biometrics, clipboard, hotkey, capture, session events
-│   ├── pk-bridge/               # local endpoint, pairing, unlock, launcher and agent messages
-│   ├── pk-ssh/                  # SSH agent
-│   └── pk-nm-host/              # tiny relay binary: std + endpoint client only
+│   ├── oriel-ui/                   # the ONLY crate importing gpui / gpui-component
+│   ├── oriel-app/                  # binary: views, view models, app wiring
+│   ├── oriel-services/             # Tokio side: vault, sync, search, health, import (no UI types)
+│   ├── oriel-platform/             # keyring, biometrics, clipboard, hotkey, capture, session events
+│   ├── oriel-bridge/               # local endpoint, pairing, unlock, launcher and agent messages
+│   ├── oriel-ssh/                  # SSH agent
+│   └── oriel-nm-host/              # tiny relay binary: std + endpoint client only
 ├── packaging/{linux,macos,windows}/
 └── tests/{ui,platform,perf}/
 ```
@@ -48,11 +48,11 @@ pk-desktop/                      # Cargo workspace, edition 2024
 
 `gpui-component` 1.0.0 itself requires `gpui =0.3.0`, so the two always move together. Task 1.2 confirms that the lockfile holds a single `gpui` and that the pair runs on all three OSes; any change of pins is recorded in this table.
 
-**Rule:** `pk-ui` re-exports a small vocabulary (`Button`, `TextField`, `SecretField`, `VirtualList`, `SplitPane`, `Dialog`, `Theme`, `Keymap`). It also re-exports the few GPUI traits views must implement (`Render`, `Context`, `Window`). `cargo deny` bans `gpui*` as a direct dependency of every other crate, including `pk-app`.
+**Rule:** `oriel-ui` re-exports a small vocabulary (`Button`, `TextField`, `SecretField`, `VirtualList`, `SplitPane`, `Dialog`, `Theme`, `Keymap`). It also re-exports the few GPUI traits views must implement (`Render`, `Context`, `Window`). `cargo deny` bans `gpui*` as a direct dependency of every other crate, including `oriel-app`.
 
 ### 2. Runtime bridge
 
-GPUI owns the main thread; services live on a dedicated multi-thread Tokio runtime. `ServiceHandle` belongs to `pk-services` and is UI-free; the adapter that turns its futures into view updates lives in `pk-ui`.
+GPUI owns the main thread; services live on a dedicated multi-thread Tokio runtime. `ServiceHandle` belongs to `oriel-services` and is UI-free; the adapter that turns its futures into view updates lives in `oriel-ui`.
 
 ```rust
 pub struct ServiceHandle { tx: tokio::sync::mpsc::Sender<Command>, events: async_broadcast::Receiver<Event> }
@@ -78,7 +78,7 @@ At unlock, summaries (no secrets) are decrypted in chunks into an `Arc<[ItemSumm
 | Windows | `KeyCredentialManager` signs a fixed random challenge; HKDF of the signature is the wrapping key | Unwrap fails | Relies on the signature being deterministic (RSA PKCS#1 v1.5); checked at enrollment by signing twice |
 | Linux | Secret Service item + polkit check in our process | Not detectable | polkit authorizes, it does not encrypt: a process of the same user can read an unlocked keyring. An optional PIN adds an Argon2id layer |
 
-A `LAContext` boolean or a polkit "yes" alone never unlocks: the secret must come from the protected store. The wrapped secret is a `pk-core` session blob, not the master password.
+A `LAContext` boolean or a polkit "yes" alone never unlocks: the secret must come from the protected store. The wrapped secret is a `oriel-core` session blob, not the master password.
 
 ```rust
 #[async_trait] pub trait BiometricVault: Send + Sync {
@@ -91,7 +91,7 @@ A `LAContext` boolean or a polkit "yes" alone never unlocks: the secret must com
 
 ### 5. Process hardening
 
-Before loading any secret: Linux `prctl(PR_SET_DUMPABLE, 0)` and `RLIMIT_CORE = 0`; macOS `RLIMIT_CORE = 0`, hardened runtime without the get-task-allow entitlement; Windows excludes key pages from error reports and sets process mitigation policies. Keys sit in the `pk-core` locked arena. The panic hook prints type and location only.
+Before loading any secret: Linux `prctl(PR_SET_DUMPABLE, 0)` and `RLIMIT_CORE = 0`; macOS `RLIMIT_CORE = 0`, hardened runtime without the get-task-allow entitlement; Windows excludes key pages from error reports and sets process mitigation policies. Keys sit in the `oriel-core` locked arena. The panic hook prints type and location only.
 
 ### 6. Clipboard and capture
 
@@ -101,18 +101,18 @@ Before loading any secret: Linux `prctl(PR_SET_DUMPABLE, 0)` and `RLIMIT_CORE = 
 
 ### 7. Quick Launcher
 
-The launcher window is created hidden after unlock and kept warm. Showing it resets state and requests focus. `global-hotkey` serves Windows, macOS and X11; Wayland uses the GlobalShortcuts portal through `ashpd`. A single-instance command (`pk-desktop --launcher`) covers other desktops. Wayland compositors may refuse to place or raise a window, so centering is requested, not assumed.
+The launcher window is created hidden after unlock and kept warm. Showing it resets state and requests focus. `global-hotkey` serves Windows, macOS and X11; Wayland uses the GlobalShortcuts portal through `ashpd`. A single-instance command (`oriel-desktop --launcher`) covers other desktops. Wayland compositors may refuse to place or raise a window, so centering is requested, not assumed.
 
 ### 8. Browser bridge
 
 ```text
-extension ══ Noise-XX + X-Wing, end to end ══════════════════ pk-desktop
-    └─ native messaging (JSON, base64 frames) ─ pk-nm-host ─ local endpoint ─┘   (host sees ciphertext only)
+extension ══ Noise-XX + X-Wing, end to end ══════════════════ oriel-desktop
+    └─ native messaging (JSON, base64 frames) ─ oriel-nm-host ─ local endpoint ─┘   (host sees ciphertext only)
 ```
 
 - **The host is a relay, not a Noise endpoint.** This depends on CR-3 in `p4-browser-extension` design.md section 12. If the Backend Master refuses CR-3, unlock-with-desktop is deferred here too.
-- Endpoint: Unix socket in `$XDG_RUNTIME_DIR/pk/` (directory `0700`, socket `0600`) with peer-credential checks; the App Group container on macOS; a named pipe with a current-user DACL, first-instance flag and remote clients rejected on Windows.
-- Messages, from `pk-ipc-proto`: `bridge/hello`, `unlock/request`, `lock/broadcast`, `vault/changed`, `agent/fill`, plus `fill/open` (CR-5).
+- Endpoint: Unix socket in `$XDG_RUNTIME_DIR/oriel/` (directory `0700`, socket `0600`) with peer-credential checks; the App Group container on macOS; a named pipe with a current-user DACL, first-instance flag and remote clients rejected on Windows.
+- Messages, from `oriel-ipc-proto`: `bridge/hello`, `unlock/request`, `lock/broadcast`, `vault/changed`, `agent/fill`, plus `fill/open` (CR-5).
 - Same-user malware can start the host itself. Pairing with pinned identities is what stops it from acting as the browser; it cannot stop it from reading that user's browser profile.
 
 Registration paths cover Chrome, Chromium, Edge, Brave, Vivaldi and Firefox per OS, written atomically, with a manifest naming only the published extension identifiers.
@@ -126,9 +126,9 @@ Registration paths cover Chrome, Chromium, Edge, Brave, Vivaldi and Firefox per 
 
 ### 10. Vault Health and import
 
-Reuse detection groups by an HMAC under the `pk-reuse-index` key, never by plaintext. Breach checks use `/api/v1/breach/range/{prefix5}`. The 2fa.directory dataset is bundled at release and refreshed as one whole file through the release channel.
+Reuse detection groups by an HMAC under the `oriel-reuse-index` key, never by plaintext. Breach checks use `/api/v1/breach/range/{prefix5}`. The 2fa.directory dataset is bundled at release and refreshed as one whole file through the release channel.
 
-Import parses in `pk-domain`, builds encrypted envelopes in memory and commits in one `pk-store` transaction. Duplicate detection compares the normalized address, username and secret HMAC.
+Import parses in `oriel-domain`, builds encrypted envelopes in memory and commits in one `oriel-store` transaction. Duplicate detection compares the normalized address, username and secret HMAC.
 
 ### 11. Agent Access screens
 

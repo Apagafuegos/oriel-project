@@ -2,12 +2,12 @@
 
 > **Delegation rule:** The Frontend Master (`claudeAgent/claude-opus-5-5`) implements `[MASTER-ONLY]` tasks directly. `[DELEGATE: pi-deepseek]` goes to `pi/fireworks/accounts/fireworks/routers/deepseek-flash-latest`; `[DELEGATE: vibe-deepseek]` goes to `acpRegistry_mistral_vibe/deepseek-v4-1-flash-1017`.
 > **Every DeepSeek prompt MUST begin with:** `"Don't overthink too much. Do exactly this bounded task, then stop."`
-> Every delegated task is capped at 300 changed lines and 5 files; if it does not fit, the Master splits it before delegating. All paths are in the `pk-extension` repository.
+> Every delegated task is capped at 300 changed lines and 5 files; if it does not fit, the Master splits it before delegating. All paths are in the `oriel-extension` repository.
 > Briefs for engine tasks (sections 4 to 6) MUST list `test/holdout/` as off limits.
 
 ## 1. Contracts and Repository Foundation
 
-- [x] 1.1 [MASTER-ONLY] Settle contract additions CR-1 to CR-7 (design.md section 12) with the Backend Master and record the agreed names, versions and any refusal with its stated fallback in `docs/contracts.md`. Verify: each row is marked agreed or refused with a linked `pk-core` or `pk-server` issue.
+- [x] 1.1 [MASTER-ONLY] Settle contract additions CR-1 to CR-7 (design.md section 12) with the Backend Master and record the agreed names, versions and any refusal with its stated fallback in `docs/contracts.md`. Verify: each row is marked agreed or refused with a linked `oriel-core` or `oriel-server` issue.
 - [x] 1.2 [MASTER-ONLY] Create the WXT repository with exact pins, ultra-strict TypeScript, Biome, ESLint sink bans, a forbidden-import rule for `entrypoints/content` and a `fetch`/`WebSocket` ban outside `src/vault/net.ts`. Verify: `pnpm install --frozen-lockfile && pnpm lint && pnpm typecheck`.
 - [x] 1.3 [MASTER-ONLY] Write the per-browser manifest function (permissions, optional permissions, CSP, Firefox `data_collection_permissions`, Safari exclusions) with snapshot tests for each target. Verify: `pnpm vitest run manifest && pnpm build:all && pnpm web-ext lint -s .output/firefox-mv3`.
 - [x] 1.4 [DELEGATE: pi-deepseek] Add CI workflows for lint, typecheck, unit, build of three targets and `size-limit` budgets (30, 3, 25, 90 and 900 KB gz). Files: `.github/workflows/ci.yml`, `size-limit.json`, `package.json`. Verify: `pnpm size` passes on the skeleton and fails with a temporary 50 KB import.
@@ -18,7 +18,7 @@
 - [x] 2.2 [MASTER-ONLY] Implement `src/vault/session.ts`: WASM loading, unlock, wrapped session blob, rehydration with a single in-flight guard, absolute deadlines, lock fan-out and key rotation. Verify: `pnpm vitest run session`, including tampered blob, expired deadline during suspension and concurrent wake-ups.
 - [x] 2.3 [DELEGATE: pi-deepseek] Implement auto-lock triggers (alarms, `idle`, manual, startup) calling the 2.2 API, with a capability fallback where `locked` is not reported. Files: `src/vault/auto-lock.ts`, `test/vitest/auto-lock.test.ts`. Verify: `pnpm vitest run auto-lock`.
 - [x] 2.4 [DELEGATE: pi-deepseek] Implement the IndexedDB ciphertext cache (envelopes, folders, cursor, encrypted write queue) with typed errors. Files: `src/vault/cache.ts`, `test/browser/cache.test.ts` (real browsers, because Node has no IndexedDB). Verify: `pnpm vitest run cache`, including a check that no plaintext test value appears in the database.
-- [x] 2.5 [MASTER-ONLY] Implement onboarding authentication: server URL policy, OPAQUE start and finish, second factors, rotating tokens and offline unlock with progressive delay (needs CR-2). Verify: `pnpm vitest run auth` against `test/mock-server`, and `PK_SERVER_URL=<url> pnpm vitest run real-server` against a real `pk-server`.
+- [x] 2.5 [MASTER-ONLY] Implement onboarding authentication: server URL policy, OPAQUE start and finish, second factors, rotating tokens and offline unlock with progressive delay (needs CR-2). Verify: `pnpm vitest run auth` against `test/mock-server`, and `ORIEL_SERVER_URL=<url> pnpm vitest run real-server` against a real `oriel-server`.
 - [x] 2.6 [MASTER-ONLY] Implement the item mutation path: encrypt, queue, `expected_revision`, 409 to conflict copy (needs CR-1). Verify: `pnpm vitest run mutations`.
 - [x] 2.7 [DELEGATE: pi-deepseek] Implement delta sync and WebSocket reconnection with jittered backoff over `src/vault/net.ts` (needs CR-7). Files: `src/vault/{sync,ws}.ts`, `test/vitest/sync.test.ts`. Verify: `pnpm vitest run sync`.
 - [x] 2.8 [MASTER-ONLY] Implement permission modes: onboarding request, dynamic script registration, reconciliation on revocation, server-origin permission and `activeTab` injection. Verify: `pnpm test:e2e --grep permission-modes` in Chrome and Firefox.
@@ -46,9 +46,9 @@
 - [x] 4.4 [DELEGATE: vibe-deepseek] Add 10 plain fixtures in German, Dutch, Polish, Russian and Turkish. File: `test/fixtures/plain/euro-east.fixture.ts`. Verify: `pnpm corpus:check --allow-incomplete`.
 - [x] 4.5 [DELEGATE: vibe-deepseek] Add 10 plain fixtures: Japanese, Chinese and Korean sign-in, plus cards, identities and API-key forms in English. File: `test/fixtures/plain/cjk-items.fixture.ts`. Verify: `pnpm corpus:check --allow-incomplete`.
 - [x] 4.6 [DELEGATE: vibe-deepseek] In a session that never sees engine code, write 36 holdout plain fixtures from the spec covering all 13 languages, in 3 calls of 12. Files: `test/holdout/{latin,slavic-turkic,cjk}.fixture.ts`. Verify: `pnpm corpus:check --allow-incomplete --holdout`.
-- [x] 4.7 [MASTER-ONLY] Implement `src/engine/{signals,classify,group,intent}.ts` with vetoes, grouping, `explain()` and closed Shadow DOM resolution, on the `pk-design` lexicon. Verify: `pnpm vitest run classify --browser && pnpm vectors` with score equality on all conformance vectors.
+- [x] 4.7 [MASTER-ONLY] Implement `src/engine/{signals,classify,group,intent}.ts` with vetoes, grouping, `explain()` and closed Shadow DOM resolution, on the `oriel-design` lexicon. Verify: `pnpm vitest run classify --browser && pnpm vectors` with score equality on all conformance vectors.
 - [x] 4.8 [MASTER-ONLY] Implement the detection lifecycle `src/engine/lifecycle.ts`: startup probe, focus activation, scoped throttled observer, router handling and teardown. Verify: `pnpm vitest run lifecycle --browser`, including zero observers after 30 s idle and the 200-cycle leak check.
-- [x] 4.9 [MASTER-ONLY] Tune weights and lexicon through reviewed `pk-design` changes until the visible corpus meets the overall and per-language thresholds. Verify: `pnpm corpus:score --gate`.
+- [x] 4.9 [MASTER-ONLY] Tune weights and lexicon through reviewed `oriel-design` changes until the visible corpus meets the overall and per-language thresholds. Verify: `pnpm corpus:score --gate`.
 
 ## 5. Targeting, Filling and Menu Security
 
@@ -78,7 +78,7 @@
 - [x] 6.7 [DELEGATE: pi-deepseek] Implement card and identity value formatting (expiry formats, month and country tables, name splitting) as pure functions. Files: `src/engine/format/{card,identity}.ts`, `test/vitest/format.test.ts`. Verify: `pnpm vitest run format`.
 - [x] 6.8 [MASTER-ONLY] Implement split-frame card filling and the cross-site confirmation window. Verify: `pnpm test:e2e --grep "card-frames|cross-site-confirm"`.
 - [x] 6.9 [DELEGATE: pi-deepseek] Implement custom fields, API-key filling, per-site disable and field-kind overrides through the context menu. Files: `src/engine/{custom-fields,overrides}.ts`, `src/vault/site-settings.ts`, `test/vitest/overrides.test.ts`. Verify: `pnpm vitest run overrides`, including that overrides cannot bypass 5.1 and 5.2.
-- [x] 6.10 [DELEGATE: pi-deepseek] Implement the quirks interpreter over the `pk-design` schema. Files: `src/engine/quirks.ts`, `test/vitest/quirks.test.ts`. Verify: `pnpm vitest run quirks`.
+- [x] 6.10 [DELEGATE: pi-deepseek] Implement the quirks interpreter over the `oriel-design` schema. Files: `src/engine/quirks.ts`, `test/vitest/quirks.test.ts`. Verify: `pnpm vitest run quirks`.
 - [x] 6.11 [DELEGATE: pi-deepseek] Implement the fill commands: keyboard shortcut with best-match choice, context menu and popup fill, with partial-result notices. Files: `src/engine/commands.ts`, `src/ui/FillResult.tsx`, `test/vitest/commands.test.ts`. Verify: `pnpm vitest run commands && pnpm test:e2e --grep shortcut`.
 
 ## 7. Passkeys
@@ -99,7 +99,7 @@
 - [x] 8.6 [MASTER-ONLY] Implement `agent/fill` in `src/agent/`: grant verification (needs CR-4), ordered checks, policies, clear after 2 s, visible notice requirement, stop control and secret-free results. Verify: `pnpm vitest run agent-fill && pnpm test:e2e --grep agent-fill`, with one test per error code and a scan of results and logs for filled values.
 - [x] 8.7 [MASTER-ONLY] Write the agent-fill limitation text, the acknowledgement step and `docs/agent-fill.md`. Verify: `pnpm test:e2e --grep agent-consent`.
 
-- [x] 8.8 [MASTER-ONLY] Implement account creation, master password change, two-step sign-in and devices in `src/vault/account.ts` and `src/ui/` (needs `pk-core` v0.4.0 and `p2` 2.3). Verify: `pnpm vitest run auth account-ui onboarding`, and `PK_SERVER_URL=… pnpm vitest run real-server` against a `pk-server`.
+- [x] 8.8 [MASTER-ONLY] Implement account creation, master password change, two-step sign-in and devices in `src/vault/account.ts` and `src/ui/` (needs `oriel-core` v0.4.0 and `p2` 2.3). Verify: `pnpm vitest run auth account-ui onboarding`, and `ORIEL_SERVER_URL=… pnpm vitest run real-server` against a `oriel-server`.
 
 ## 9. Release Gates
 
@@ -111,5 +111,5 @@
 - [x] 9.4 [MASTER-ONLY] Perform a security review of the message boundary, overlay, WebAuthn bridge and agent fill, and record findings and resolutions in `docs/security-review.md`. Verify: no open high or medium findings, and `pnpm audit --prod` is clean.
   > Note: Reviewed in `docs/security-review.md`. No finding is open.
 - [x] 9.5 [DELEGATE: pi-deepseek] Implement the release workflow: reproducible Chromium zip, Firefox xpi with source archive, Safari bundle and checksums. Files: `.github/workflows/release.yml`, `scripts/{package,checksums}.ts`. Verify: two clean `pnpm release:dry-run` runs give identical checksums.
-- [ ] 9.6 [MASTER-ONLY] Prepare store listings and permission justifications, confirm with AMO that `required: ["none"]` is acceptable for user-hosted encrypted sync, and test the Safari bundle in the `pk-apple` container. Verify: the AMO answer is recorded in `docs/store-review.md`, and the macOS Safari smoke test passes.
+- [ ] 9.6 [MASTER-ONLY] Prepare store listings and permission justifications, confirm with AMO that `required: ["none"]` is acceptable for user-hosted encrypted sync, and test the Safari bundle in the `oriel-apple` container. Verify: the AMO answer is recorded in `docs/store-review.md`, and the macOS Safari smoke test passes.
   > Note: `docs/store-review.md` has the texts, the reasons and the question for AMO. Sending it and the Safari test are open.

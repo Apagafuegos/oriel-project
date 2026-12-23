@@ -31,7 +31,7 @@ On Windows the wrapping key SHALL be derived from a Windows Hello protected key 
 - **THEN** unwrapping fails, the stale secret is deleted and the master password is requested
 
 ### Requirement: Linux Authorization and Stated Limits
-On Linux the wrapped secret SHALL be kept in the Secret Service and released by the application only after a polkit check for `com.pk.desktop.unlock`. Because other processes of the same user may read an unlocked keyring, the setup screen MUST state that this is weaker than on macOS or Windows, and offer adding a PIN.
+On Linux the wrapped secret SHALL be kept in the Secret Service and released by the application only after a polkit check for `com.oriel.desktop.unlock`. Because other processes of the same user may read an unlocked keyring, the setup screen MUST state that this is weaker than on macOS or Windows, and offer adding a PIN.
 
 #### Scenario: No polkit agent or Secret Service
 - **WHEN** either service is missing or refuses the request

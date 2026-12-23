@@ -60,7 +60,7 @@ The provider SHALL return passwords for the service identifiers supplied by the 
 The provider SHALL register and use passkeys for the relying party supplied by the system, honor exclusion lists and supported algorithms, and report user verification only if it took place. A new passkey MUST be saved in the store before registration completes.
 
 #### Scenario: Passkey registration in Safari
-- **WHEN** a site registers a passkey and the user chooses Password Keeper
+- **WHEN** a site registers a passkey and the user chooses Oriel
 - **THEN** a standard relying-party verifier accepts the registration, and the passkey syncs to other devices
 
 #### Scenario: Save fails
@@ -93,7 +93,7 @@ The iOS app SHALL support all item types, search, generator, codes, import and h
 - **THEN** the app's preview shows a cover without vault content
 
 ### Requirement: Safari Extension From Pinned Bundle
-The Safari Web Extension SHALL be built from an exact `pk-extension` release identified by version and SHA-256 checksum, without changing its files. The build MUST fail on a checksum mismatch.
+The Safari Web Extension SHALL be built from an exact `oriel-extension` release identified by version and SHA-256 checksum, without changing its files. The build MUST fail on a checksum mismatch.
 
 #### Scenario: Bundle altered
 - **WHEN** the downloaded Safari bundle does not match the pinned checksum

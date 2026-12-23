@@ -102,7 +102,7 @@ Every extension passkey prompt SHALL offer "Use another device or security key",
 - **THEN** the native implementation handles the call and no exception reaches the page
 
 ### Requirement: Safari Defers to the OS Provider
-The Safari build SHALL NOT intercept WebAuthn. Passkeys in Safari MUST be provided by the `pk-apple` credential provider, and the extension MUST guide the user to enable it when a passkey item matches the site.
+The Safari build SHALL NOT intercept WebAuthn. Passkeys in Safari MUST be provided by the `oriel-apple` credential provider, and the extension MUST guide the user to enable it when a passkey item matches the site.
 
 #### Scenario: Passkey page in Safari
 - **WHEN** a page calls `navigator.credentials.get()` in Safari with the extension enabled
