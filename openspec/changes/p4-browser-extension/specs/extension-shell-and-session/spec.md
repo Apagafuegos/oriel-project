@@ -135,3 +135,28 @@ The extension SHALL let the user set a self-hosted server URL, sign in with the 
 #### Scenario: Wrong master password offline
 - **WHEN** the user enters a wrong master password while offline
 - **THEN** unlock fails with a generic message and repeated failures are delayed progressively
+
+### Requirement: Account Creation
+The extension SHALL let the user create an account on a server that accepts new ones. It MUST ask for the master password twice, MUST say that nobody can recover it, and MUST refuse one that `pk-core` rates below 3 of 4, before anything is sent.
+
+#### Scenario: Weak master password
+- **WHEN** the user chooses `password` as the master password
+- **THEN** the extension explains why it is refused and sends no request
+
+### Requirement: Account Settings
+The options page SHALL let the user change the master password, turn two-step sign-in on and off, get new recovery codes, and see and sign out devices. The first three MUST ask for the current master password. Wrong ones count like those for unlocking.
+
+#### Scenario: Answer to a password change is lost
+- **WHEN** the connection breaks after the extension has sent the change
+- **THEN** it says that either password may be the right one, and the vault on this device still opens with the old one until the user signs in again
+
+#### Scenario: Recovery codes
+- **WHEN** two-step sign-in was turned on
+- **THEN** the page shows the recovery codes once and warns before it is closed
+
+### Requirement: Remote Sign-Out Takes Effect Locally
+When the server says that this device was signed out, the extension SHALL lock the vault and delete its unlock record and tokens, so that the master password alone no longer opens anything there. Changes that the server never got stay encrypted until the same account signs in again.
+
+#### Scenario: Device signed out from another one
+- **WHEN** the user signs out this browser from another device while it is online
+- **THEN** the vault locks and opens again only after a new sign-in with the server

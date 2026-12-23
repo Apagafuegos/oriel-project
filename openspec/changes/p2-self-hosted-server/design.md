@@ -46,8 +46,12 @@ pk-server/
 - `sqlx` repository traits implemented over both SQLite (WAL, `synchronous = NORMAL`, single writer pool + concurrent readers) and PostgreSQL 16+ give home-lab self-hosters zero-config startup while supporting teams on Postgres.
 
 ### 2. Token Architecture (PASETO v4 / Ed25519 + Opaque Rotating Refresh)
-- Short-lived stateless access tokens (`15 min` TTL, signed with server Ed25519 key, verified in memory with zero DB hit on hot paths).
+- Short-lived access tokens (`15 min` TTL, signed with server Ed25519 key). Each request also checks by primary key that the device and the account's `auth_epoch` are still valid. Without that query, a device that was signed out could read and write for up to 15 minutes.
+- Account changes need a password proof: a signed token of 5 minutes that follows a new OPAQUE handshake.
 - Refresh tokens stored hashed (`SHA-256`) in DB with `(family_id, device_id, generation)` so reuse immediately revokes the entire family and disconnects WebSockets.
+
+### 2a. What a Password Change Does Not Do
+- The vault key is wrapped again but not replaced. Somebody who had both the old password and a copy of the old server data can still open that copy. Replacing the vault key needs every item to be encrypted again and is not part of this change.
 
 ### 3. Monotonic Per-Vault Revision Sync
 - Every write acquires a transaction incrementing `vault_revisions(owner_id)` atomically and assigns the new `revision_id` to the modified item/folder/collection.

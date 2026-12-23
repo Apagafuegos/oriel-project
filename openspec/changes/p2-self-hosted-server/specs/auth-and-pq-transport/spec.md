@@ -23,6 +23,41 @@ Define zero-knowledge authentication, session lifecycle, multi-factor authentica
 - **WHEN** an unauthenticated caller initiates `/api/v1/auth/login/start` for a non-existent email address
 - **THEN** `pk-server` returns a deterministic fake OPAQUE evaluation derived from a server-only secret key so response structure and timing are indistinguishable from a real account
 
+### Requirement: Password Proof for Account Changes
+Changing the master password, and turning two-step sign-in on or off or renewing its recovery codes, MUST need a proof that the server issues after a new OPAQUE handshake with the current master password. The proof SHALL be valid for at most 5 minutes and only for the user, device and session that it was issued to.
+
+#### Scenario: Stolen access token cannot change the account
+- **WHEN** a caller with a valid access token but without a password proof asks for any of these changes
+- **THEN** `pk-server` refuses with `403` and changes nothing
+
+### Requirement: Master Password Change
+`pk-server` SHALL replace the OPAQUE record, the KDF parameters and the account wrap in one transaction. The vault key stays the same. The change MUST end every other session and sign out every other device at once, and SHALL issue new tokens to the device that made it.
+
+#### Scenario: Other devices are signed out
+- **WHEN** a user changes the master password on one of two devices
+- **THEN** the access and refresh tokens of the other device stop working at once, its WebSocket closes, and a sign-in with the old password fails
+
+### Requirement: Two-Step Sign-In Enrollment
+`pk-server` SHALL turn on TOTP only after the user has typed a valid code for the new secret, SHALL store the secret encrypted with a key outside the database, and SHALL return 10 single-use recovery codes once, keeping only their hashes. A time step that was used MUST NOT be accepted again.
+
+#### Scenario: A code cannot be used twice
+- **WHEN** a TOTP code or a recovery code that has completed a sign-in is presented again
+- **THEN** `pk-server` refuses it
+
+### Requirement: Device List and Remote Sign-Out
+`pk-server` SHALL list the devices that can still renew their session, and SHALL let the user sign out each of them. Access tokens MUST be checked against the state of the device and the account, so that signing out has an immediate effect.
+
+#### Scenario: Signed-out device
+- **WHEN** a user signs out a device that is online
+- **THEN** its next request gets `401`, its WebSocket closes, and renewing its tokens is refused with the reason `device_revoked`
+
+### Requirement: Optional Registration
+An operator SHALL be able to close registration (`PK_REGISTRATION_ENABLED=false`) without an effect on existing accounts.
+
+#### Scenario: Closed registration
+- **WHEN** somebody tries to create an account while registration is closed
+- **THEN** `pk-server` refuses with `403` and the reason `registration_closed`
+
 ### Requirement: Post-Quantum Hybrid TLS 1.3 Termination
 When TLS is enabled natively on `pk-server` (direct exposure without an external reverse proxy), `pk-server` SHALL terminate TLS 1.3 via `rustls` with the `aws-lc-rs` crypto provider advertising hybrid post-quantum key exchange (`X25519MLKEM768`) as first preference alongside classical `X25519`, and MUST reject TLS versions below 1.3.
 

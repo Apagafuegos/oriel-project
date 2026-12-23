@@ -26,6 +26,17 @@ Define the agent principal/policy/audit scaffolding endpoints, SQLite/PostgreSQL
 - **WHEN** an operator runs `./pk-server` or `docker compose up` with only a mounted `/data` volume
 - **THEN** `pk-server` initializes SQLite in `/data/pk.db`, runs migrations, reaches `/readyz` healthy in `< 100 ms`, and serves traffic with `< 40 MB` idle RSS
 
+### Requirement: Backups and Restore
+With SQLite, `pk-server` SHALL back up the database and its key files on a schedule (daily by default, keeping the newest 14) and on demand with `pk-server backup`, also while it is serving traffic. `pk-server restore <folder>` SHALL check a backup before it replaces anything, MUST refuse while the server is running, and SHALL keep the data from before. With PostgreSQL, the key files are backed up and the database is left to `pg_dump`.
+
+#### Scenario: Restore after losing the database
+- **WHEN** the operator stops the server, runs `pk-server restore` with a backup and starts it again
+- **THEN** every account and item of that backup is there, and the same master passwords and second factors work
+
+#### Scenario: Damaged backup
+- **WHEN** a file of the backup is missing or was changed
+- **THEN** the restore fails and the current data stays as it is
+
 ### Requirement: Minimal Packaging, Observability, and Strict Log Scrubbing
 `pk-server` SHALL publish reproducible static binaries (`x86_64` and `aarch64` Linux, macOS, Windows), a distroless/scratch Docker image (`< 25 MB` compressed) running as a non-root UID, `docker-compose.yml`, OpenAPI 3.1 JSON export, `/healthz`, `/readyz`, and Prometheus `/metrics`. Structured JSON logs (`tracing`) MUST NEVER emit `Authorization` headers, cookies, OPAQUE messages, refresh tokens, or ciphertext blobs.
 
