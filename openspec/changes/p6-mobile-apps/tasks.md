@@ -26,7 +26,9 @@
 - [ ] 2.2 [DELEGATE: pi-deepseek] Build detail screens for all item types with reveal, copy and code countdown. Files: `feature/vault/detail/{DetailScreen,DetailViewModel,SecretRow,TotpRow}.kt` and one test. Verify: `./gradlew :feature:vault:testDebugUnitTest --tests '*Detail*'`.
   - First detail screens exist in `app`. Open: the move to `feature/vault` and its own tests.
 - [ ] 2.3 [DELEGATE: pi-deepseek] Build edit screens for login, card and identity with encrypted drafts. Files: `feature/vault/edit/{EditScreen,EditViewModel,LoginForm,CardIdentityForms}.kt` and one test. Verify: `./gradlew :feature:vault:testDebugUnitTest --tests '*Edit*'`, including unknown-field preservation.
+  - A form for every kind of item exists in `app`. It keeps unknown values. Open: encrypted drafts, tags, favorites and the match rule of a website.
 - [ ] 2.4 [DELEGATE: pi-deepseek] Build edit forms for note, SSH key, API key and custom fields, and the generator screen. Files: `feature/vault/edit/{NoteForm,KeyForms,CustomFields}.kt`, `feature/vault/GeneratorScreen.kt` and one test. Verify: `./gradlew :feature:vault:testDebugUnitTest`.
+  - The other kinds, custom fields and the generator exist in `app`. Open: the move to `feature/vault`.
 - [x] 2.5 [MASTER-ONLY] Implement sensitive clipboard handling with clear tracking and the background-expiry path. Verify: `./gradlew :core:security:connectedDebugAndroidTest --tests '*Clipboard*'`.
 - [ ] 2.6 [DELEGATE: pi-deepseek] Implement sync workers and scheduling over `oriel-store`, working while locked. Files: `core/sync/{SyncWorker,SyncScheduler,SyncModule}.kt` and one test. Verify: `./gradlew :core:sync:testDebugUnitTest`.
   - Needs a way in the core to store fetched pages while locked and to apply them at unlock, see design.md.
