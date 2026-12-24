@@ -36,7 +36,8 @@ oriel-desktop/                      # Cargo workspace, edition 2024
 
 | Crate | Pin (`=` in Cargo.toml) | Use |
 |---|---|---|
-| `gpui` | `=0.3.0` | UI framework, pre-1.0 |
+| Rust | `1.100.1` | Toolchain, in `rust-toolchain.toml` |
+| `gpui`, `gpui_platform` | `=0.3.0` | UI framework, pre-1.0, and its windows on each system |
 | `gpui-component` | `=1.0.0` | Inputs, lists, dialogs, menus |
 | `tokio` | `1.x` | Service runtime |
 | `nucleo` | `0.5` | Fuzzy matching on worker threads |
@@ -48,7 +49,7 @@ oriel-desktop/                      # Cargo workspace, edition 2024
 
 `gpui-component` 1.0.0 itself requires `gpui =0.3.0`, so the two always move together. Task 1.2 confirms that the lockfile holds a single `gpui` and that the pair runs on all three OSes; any change of pins is recorded in this table.
 
-**Rule:** `oriel-ui` re-exports a small vocabulary (`Button`, `TextField`, `SecretField`, `VirtualList`, `SplitPane`, `Dialog`, `Theme`, `Keymap`). It also re-exports the few GPUI traits views must implement (`Render`, `Context`, `Window`). `cargo deny` bans `gpui*` as a direct dependency of every other crate, including `oriel-app`.
+**Rule:** `oriel-ui` re-exports a small vocabulary (`Button`, `TextField`, `SecretField`, `VirtualList`, `SplitPane`, `Dialog`, `Theme`, `Keymap`). It also re-exports the few GPUI traits views must implement (`Render`, `Context`, `Window`). `cargo deny` bans `gpui*` as a direct dependency of every other crate, including `oriel-app`. The `actions!` macro needs `gpui` by that name, so all actions live in the keymap of `oriel-ui`.
 
 ### 2. Runtime bridge
 
@@ -69,6 +70,12 @@ impl ServiceHandle {
 ### 3. Vault data flow
 
 At unlock, summaries (no secrets) are decrypted in chunks into an `Arc<[ItemSummary]>` and a `nucleo` index. Details are decrypted on selection, and secret fields on reveal or copy. `uniform_list` rows have a fixed height and take pre-shaped strings to stay within 8.3 ms per frame.
+
+One table in `oriel-services` (`detail.rs`) lists the fields of every item type in order and says which are secret. One view shows them all, so a new type or field needs no new view, and no view decides what is secret.
+
+The store keeps folders as items whose id has a prefix, because its schema has no table for them.
+
+The app uses the released `oriel-core` v0.5.0. Account, vault and sync code sits behind `ServiceHandle`, so that `oriel-client`, once released, can replace it without touching the interface. Editing and pushing changes are built on `oriel-client`, not on the older store calls.
 
 ### 4. Biometric unlock per platform
 
