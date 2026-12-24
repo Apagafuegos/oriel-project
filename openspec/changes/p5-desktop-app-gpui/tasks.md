@@ -35,6 +35,7 @@
   - Done: delta pull at sign-in, at unlock and every minute. Open: push queue and WebSocket, on `oriel-client`.
 - [ ] 2.12 [DELEGATE: pi-deepseek] Build the conflict comparison view. Files: `crates/oriel-app/src/views/conflict.rs`, `crates/oriel-app/tests/conflict.rs`. Verify: `cargo test -p oriel-app -- conflict`.
 - [ ] 2.13 [DELEGATE: pi-deepseek] Build settings for shortcuts, appearance, scale, language and lock behavior with conflict warnings. Files: `crates/oriel-app/src/views/settings/{mod,shortcuts,appearance,security}.rs`, `crates/oriel-app/tests/settings.rs`. Verify: `cargo test -p oriel-app -- settings`.
+  - Done: the page, with unlocking by fingerprint. Open: the rest.
 
 ## 3. Biometrics, Memory and Clipboard
 
@@ -43,7 +44,8 @@
 - [ ] 3.2 [MASTER-ONLY] Implement `BiometricVault` for macOS (Keychain with `biometryCurrentSet`). Verify: `cargo test -p oriel-platform -- biometric_contract` and a recorded device check including fingerprint change.
 - [ ] 3.3 [MASTER-ONLY] Implement `BiometricVault` for Windows (Hello signature derivation with the double-sign check). Verify: the same contract tests and a recorded device check including credential reset.
 - [ ] 3.4 [MASTER-ONLY] Implement `BiometricVault` for Linux (`oo7`, polkit policy file, optional PIN layer) and the limitation notice. Verify: the same contract tests with a mock Secret Service, plus a recorded fingerprint check.
-- [ ] 3.5 [DELEGATE: pi-deepseek] Build the biometric settings and unlock UI over the trait, including unavailable reasons and retry limits. Files: `crates/oriel-app/src/views/settings/biometrics.rs`, `crates/oriel-app/tests/biometrics.rs`. Verify: `cargo test -p oriel-app -- biometrics`.
+  - Done: implementation, policy file, PIN and notice; tested with a real GNOME Keyring and stand-ins for polkit and the reader. Open: the recorded check with a real reader, KDE Wallet, and the round trip before reporting success where the system allows it without a second question.
+- [x] 3.5 [MASTER-ONLY] Build the offer after the first password unlock, the biometric settings and the unlock UI over the trait, including unavailable reasons and retry limits. Moved to the Master because the views handle the PIN and the master password. Files: `crates/oriel-app/src/views/{settings,door,workspace}.rs`. Verify: `cargo test -p oriel-services --test biometrics && cargo test -p oriel-app`.
 - [ ] 3.6 [MASTER-ONLY] Implement sensitive clipboard writes, verified clearing, clear on lock and exit, and the Wayland ownership path. Verify: `cargo test -p oriel-platform -- clipboard`, plus a recorded Windows clipboard-history check.
   - Done: sensitive writes, verified clearing, clearing on lock and exit; checked on X11. Open: Wayland and the Windows clipboard-history check.
 - [ ] 3.7 [DELEGATE: pi-deepseek] Implement capture protection for Windows and macOS and the per-platform status shown in settings. Files: `crates/oriel-platform/src/capture.rs`, `crates/oriel-platform/tests/capture.rs`. Verify: `cargo test -p oriel-platform -- capture`.

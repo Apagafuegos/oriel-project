@@ -85,16 +85,21 @@ The app uses the released `oriel-core` v0.5.0. Account, vault and sync code sits
 | Windows | `KeyCredentialManager` signs a fixed random challenge; HKDF of the signature is the wrapping key | Unwrap fails | Relies on the signature being deterministic (RSA PKCS#1 v1.5); checked at enrollment by signing twice |
 | Linux | Secret Service item + polkit check in our process | Not detectable | polkit authorizes, it does not encrypt: a process of the same user can read an unlocked keyring. An optional PIN adds an Argon2id layer |
 
-A `LAContext` boolean or a polkit "yes" alone never unlocks: the secret must come from the protected store. The wrapped secret is an `oriel-core` session blob, not the master password.
+A `LAContext` boolean or a polkit "yes" alone never unlocks: a key must come from the protected store. That key is random and made for this purpose. The user key of the vault lies in the data folder, sealed under it by `oriel-core`; with a PIN, it is wrapped a second time with Argon2id. Neither the file nor the store is enough alone, and neither holds the master password.
 
 ```rust
-#[async_trait] pub trait BiometricVault: Send + Sync {
-    fn availability(&self) -> Availability;            // Available | Unavailable(Reason)
-    async fn enroll(&self, account: AccountId, blob: SessionBlob) -> Result<(), BioError>;
-    async fn unlock(&self, account: AccountId, reason: &str) -> Result<SessionBlob, BioError>;
-    async fn remove(&self, account: AccountId) -> Result<(), BioError>;
+pub trait BiometricVault: Send + Sync {
+    fn availability(&self) -> Answer<'_, Availability>;   // Ready, or why not
+    fn is_weak(&self) -> bool;                            // other programs of the user could get at the key
+    fn store(&self, id: &str, key: &[u8]) -> Answer<'_, Result<(), BiometricError>>;
+    fn release(&self, id: &str) -> Answer<'_, Result<Zeroizing<Vec<u8>>, BiometricError>>;
+    fn remove(&self, id: &str) -> Answer<'_, Result<(), BiometricError>>;
+    fn cancel(&self) -> Answer<'_, ()>;
 }
 ```
+
+- Failures and the date of the last master password are kept in the same file. An attempt is counted before it starts, so that closing the app does not give another one. They are software state: whoever can write the user's files can reset them.
+- Linux: packages install `com.oriel.desktop.policy` with `auth_self` for the active session only. polkit then accepts what the system accepts for the user, which includes the login password. The setup screen says so.
 
 ### 5. Process hardening
 

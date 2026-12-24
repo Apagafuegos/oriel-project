@@ -16,6 +16,32 @@ Biometric unlock SHALL be off by default and enabled only after a successful mas
 - **WHEN** the user turns biometric unlock off or signs out
 - **THEN** the wrapped secret and its OS key are deleted
 
+#### Scenario: Password entered a moment ago
+- **WHEN** the user enables biometric unlock within 5 minutes of entering the master password
+- **THEN** the application does not ask for the master password again
+
+### Requirement: Offer After the First Password Unlock
+After the first successful unlock with the master password on a device where biometric unlock can be used, the application SHALL offer it once, with "Turn on" and "Not now". The offer MUST NOT block the vault, and biometric unlock MUST stay off unless the user accepts. The offer MUST NOT return after an answer; the settings keep the option.
+
+#### Scenario: Offer accepted
+- **WHEN** the user chooses "Turn on"
+- **THEN** the application asks the system for the user and turns it on, or on Linux first shows the stated limits and the optional PIN
+
+#### Scenario: Offer declined
+- **WHEN** the user chooses "Not now"
+- **THEN** biometric unlock stays off and the offer does not appear again for this account on this device
+
+#### Scenario: Nothing to offer
+- **WHEN** the device has no reader or no enrolled finger
+- **THEN** no offer appears
+
+### Requirement: Biometric Prompt at Start
+With biometric unlock on, the application SHALL ask by itself only when it starts, after the PIN if there is one. After locking it MUST wait for the user to ask. The master password MUST remain usable while the system asks, and using it MUST cancel the question.
+
+#### Scenario: Vault locked while in use
+- **WHEN** the vault locks, by the user or after a time without use
+- **THEN** no prompt opens until the user chooses "Unlock with fingerprint"
+
 ### Requirement: macOS Biometric Binding
 On macOS the wrapped secret SHALL be a device-only Keychain item released only by the current biometric set. A change of enrolled fingerprints MUST invalidate it and require the master password. A positive biometric result without the Keychain releasing the secret MUST NOT unlock.
 
@@ -31,7 +57,11 @@ On Windows the wrapping key SHALL be derived from a Windows Hello protected key 
 - **THEN** unwrapping fails, the stale secret is deleted and the master password is requested
 
 ### Requirement: Linux Authorization and Stated Limits
-On Linux the wrapped secret SHALL be kept in the Secret Service and released by the application only after a polkit check for `com.oriel.desktop.unlock`. Because other processes of the same user may read an unlocked keyring, the setup screen MUST state that this is weaker than on macOS or Windows, and offer adding a PIN.
+On Linux the wrapped secret SHALL be kept in the Secret Service and released by the application only after a polkit check for `com.oriel.desktop.unlock`. Because other processes of the same user may read an unlocked keyring, the setup screen MUST state that this is weaker than on macOS or Windows, and offer adding a PIN of at least 6 characters. It MUST be offered only if a finger is enrolled. A polkit answer without a question to the user MUST NOT count: if the rules of the system would allow or refuse without asking, biometric unlock is unavailable.
+
+#### Scenario: Administrator allows everything
+- **WHEN** a polkit rule allows the action without asking
+- **THEN** biometric unlock is shown as unavailable
 
 #### Scenario: No polkit agent or Secret Service
 - **WHEN** either service is missing or refuses the request
