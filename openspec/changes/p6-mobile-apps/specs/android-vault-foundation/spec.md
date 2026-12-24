@@ -42,6 +42,17 @@ Biometric unlock SHALL be opt-in and use a Keystore key in StrongBox or a truste
 - **WHEN** the device has no hardware-backed Keystore
 - **THEN** biometric and PIN unlock are unavailable and the master password is used
 
+### Requirement: Biometric Offer After the First Password Unlock
+After the first successful unlock with the master password on a device with an enrolled class 3 biometric, the app SHALL offer biometric unlock once, with "Turn on" and "Not now". The offer MUST NOT block the vault, and biometric unlock MUST stay off unless the user accepts. The offer MUST NOT return after an answer; the settings keep the option.
+
+#### Scenario: Offer accepted
+- **WHEN** the user chooses "Turn on" right after unlocking with the master password
+- **THEN** one biometric prompt turns it on, without asking for the master password again
+
+#### Scenario: Offer declined
+- **WHEN** the user chooses "Not now"
+- **THEN** biometric unlock stays off and the offer does not appear again for this account on this device
+
 ### Requirement: PIN Unlock With Lockout
 PIN unlock SHALL be opt-in, need at least 6 digits, and combine the PIN with a hardware-backed key so that the stored data cannot be attacked off the device. After 5 wrong attempts the wrapped session MUST be deleted and the master password required.
 

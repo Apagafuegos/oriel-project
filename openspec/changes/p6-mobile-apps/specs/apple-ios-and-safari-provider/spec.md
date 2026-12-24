@@ -45,6 +45,17 @@ The provider SHALL unlock through Face ID, Touch ID or the device-bound Keychain
 - **WHEN** the biometric set has changed since enrollment
 - **THEN** the Keychain item is unusable and the master password is required in the app
 
+### Requirement: Biometric Offer After the First Password Unlock
+After the first successful unlock with the master password on a device with Face ID or Touch ID set up, the app SHALL offer it once by its name, with "Turn on" and "Not now". The offer MUST NOT block the vault, and biometric unlock MUST stay off unless the user accepts. The offer MUST NOT return after an answer; the settings keep the option.
+
+#### Scenario: Offer accepted
+- **WHEN** the user chooses "Turn on" right after unlocking with the master password
+- **THEN** the app stores the Keychain item and the next unlock uses Face ID or Touch ID
+
+#### Scenario: Offer declined
+- **WHEN** the user chooses "Not now"
+- **THEN** biometric unlock stays off and the offer does not appear again for this account on this device
+
 ### Requirement: Password AutoFill
 The provider SHALL return passwords for the service identifiers supplied by the system, using the same address-matching rules as other clients. It MUST offer search for unmatched items with a clear statement of the requesting site or app, and return only the chosen credential.
 

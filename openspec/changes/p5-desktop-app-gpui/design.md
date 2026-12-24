@@ -36,7 +36,8 @@ oriel-desktop/                      # Cargo workspace, edition 2024
 
 | Crate | Pin (`=` in Cargo.toml) | Use |
 |---|---|---|
-| `gpui` | `=0.3.0` | UI framework, pre-1.0 |
+| Rust | `1.100.1` | Toolchain, in `rust-toolchain.toml` |
+| `gpui`, `gpui_platform` | `=0.3.0` | UI framework, pre-1.0, and its windows on each system |
 | `gpui-component` | `=1.0.0` | Inputs, lists, dialogs, menus |
 | `tokio` | `1.x` | Service runtime |
 | `nucleo` | `0.5` | Fuzzy matching on worker threads |
@@ -48,7 +49,7 @@ oriel-desktop/                      # Cargo workspace, edition 2024
 
 `gpui-component` 1.0.0 itself requires `gpui =0.3.0`, so the two always move together. Task 1.2 confirms that the lockfile holds a single `gpui` and that the pair runs on all three OSes; any change of pins is recorded in this table.
 
-**Rule:** `oriel-ui` re-exports a small vocabulary (`Button`, `TextField`, `SecretField`, `VirtualList`, `SplitPane`, `Dialog`, `Theme`, `Keymap`). It also re-exports the few GPUI traits views must implement (`Render`, `Context`, `Window`). `cargo deny` bans `gpui*` as a direct dependency of every other crate, including `oriel-app`.
+**Rule:** `oriel-ui` re-exports a small vocabulary (`Button`, `TextField`, `SecretField`, `VirtualList`, `SplitPane`, `Dialog`, `Theme`, `Keymap`). It also re-exports the few GPUI traits views must implement (`Render`, `Context`, `Window`). `cargo deny` bans `gpui*` as a direct dependency of every other crate, including `oriel-app`. The `actions!` macro needs `gpui` by that name, so all actions live in the keymap of `oriel-ui`.
 
 ### 2. Runtime bridge
 
@@ -70,6 +71,12 @@ impl ServiceHandle {
 
 At unlock, summaries (no secrets) are decrypted in chunks into an `Arc<[ItemSummary]>` and a `nucleo` index. Details are decrypted on selection, and secret fields on reveal or copy. `uniform_list` rows have a fixed height and take pre-shaped strings to stay within 8.3 ms per frame.
 
+One table in `oriel-services` (`detail.rs`) lists the fields of every item type in order and says which are secret. One view shows them all, so a new type or field needs no new view, and no view decides what is secret.
+
+The store keeps folders as items whose id has a prefix, because its schema has no table for them.
+
+The app uses the released `oriel-core` v0.5.0. Account, vault and sync code sits behind `ServiceHandle`, so that `oriel-client`, once released, can replace it without touching the interface. Editing and pushing changes are built on `oriel-client`, not on the older store calls.
+
 ### 4. Biometric unlock per platform
 
 | | Protects the wrapped secret with | On enrollment change | Honest limit |
@@ -78,16 +85,21 @@ At unlock, summaries (no secrets) are decrypted in chunks into an `Arc<[ItemSumm
 | Windows | `KeyCredentialManager` signs a fixed random challenge; HKDF of the signature is the wrapping key | Unwrap fails | Relies on the signature being deterministic (RSA PKCS#1 v1.5); checked at enrollment by signing twice |
 | Linux | Secret Service item + polkit check in our process | Not detectable | polkit authorizes, it does not encrypt: a process of the same user can read an unlocked keyring. An optional PIN adds an Argon2id layer |
 
-A `LAContext` boolean or a polkit "yes" alone never unlocks: the secret must come from the protected store. The wrapped secret is an `oriel-core` session blob, not the master password.
+A `LAContext` boolean or a polkit "yes" alone never unlocks: a key must come from the protected store. That key is random and made for this purpose. The user key of the vault lies in the data folder, sealed under it by `oriel-core`; with a PIN, it is wrapped a second time with Argon2id. Neither the file nor the store is enough alone, and neither holds the master password.
 
 ```rust
-#[async_trait] pub trait BiometricVault: Send + Sync {
-    fn availability(&self) -> Availability;            // Available | Unavailable(Reason)
-    async fn enroll(&self, account: AccountId, blob: SessionBlob) -> Result<(), BioError>;
-    async fn unlock(&self, account: AccountId, reason: &str) -> Result<SessionBlob, BioError>;
-    async fn remove(&self, account: AccountId) -> Result<(), BioError>;
+pub trait BiometricVault: Send + Sync {
+    fn availability(&self) -> Answer<'_, Availability>;   // Ready, or why not
+    fn is_weak(&self) -> bool;                            // other programs of the user could get at the key
+    fn store(&self, id: &str, key: &[u8]) -> Answer<'_, Result<(), BiometricError>>;
+    fn release(&self, id: &str) -> Answer<'_, Result<Zeroizing<Vec<u8>>, BiometricError>>;
+    fn remove(&self, id: &str) -> Answer<'_, Result<(), BiometricError>>;
+    fn cancel(&self) -> Answer<'_, ()>;
 }
 ```
+
+- Failures and the date of the last master password are kept in the same file. An attempt is counted before it starts, so that closing the app does not give another one. They are software state: whoever can write the user's files can reset them.
+- Linux: packages install `com.oriel.desktop.policy` with `auth_self` for the active session only. polkit then accepts what the system accepts for the user, which includes the login password. The setup screen says so.
 
 ### 5. Process hardening
 

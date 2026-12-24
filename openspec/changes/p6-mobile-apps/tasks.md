@@ -13,6 +13,7 @@
 - [ ] 1.4 [MASTER-ONLY] Implement PIN unlock with hardware-bound key and the write-before-attempt counter. Verify: `./gradlew :core:security:connectedDebugAndroidTest --tests '*Pin*'`, including process death between attempts.
 - [ ] 1.5 [MASTER-ONLY] Implement privacy defaults: `FLAG_SECURE`, overlay protection, backup exclusion, auto-lock and the canonical Compose unlock screen. Verify: `./gradlew :app:connectedPlayDebugAndroidTest --tests '*Privacy*' --tests '*Unlock*'`.
 - [ ] 1.6 [MASTER-ONLY] Implement onboarding sign-in (server URL, OPAQUE, second factor, token storage). Verify: `./gradlew :app:connectedPlayDebugAndroidTest --tests '*Onboarding*'` against a local `oriel-server`.
+- [ ] 1.7 [MASTER-ONLY] Offer biometric unlock once after the first unlock with the master password ("Turn on" / "Not now"), reusing the setup from the settings. Verify: `./gradlew :app:connectedPlayDebugAndroidTest --tests '*BiometricOffer*'`, including that a declined offer does not return.
 
 ## 2. Android Vault Features
 
@@ -56,6 +57,7 @@
 - [ ] 6.1 [MASTER-ONLY] Create the Xcode workspace with three targets, App Group, Keychain group, Swift 6 mode, SwiftLint and macOS CI. Verify: `xcodebuild build -workspace Oriel.xcworkspace -scheme PKApp -destination 'generic/platform=iOS'` and the macOS destination both succeed.
 - [ ] 6.2 [MASTER-ONLY] Implement `PKShared`: vault facade over `OrielCore`, App Group store opening with file protection, connection release on suspension, and Keychain-bound unlock. Verify: `xcodebuild test -scheme PKShared`, including two-process access.
 - [ ] 6.3 [MASTER-ONLY] Implement onboarding sign-in, the unlock screen, app-switcher cover and auto-lock as the canonical SwiftUI pattern. Verify: `xcodebuild test -scheme PKApp -only-testing:PKAppUITests/UnlockTests`.
+- [ ] 6.4 [MASTER-ONLY] Offer Face ID or Touch ID once after the first unlock with the master password ("Turn on" / "Not now"). Verify: `xcodebuild test -scheme PKApp -only-testing:PKAppUITests/BiometricOfferTests`, including that a declined offer does not return.
 
 ## 7. Apple App and Credential Provider
 

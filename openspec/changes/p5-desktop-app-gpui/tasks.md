@@ -6,36 +6,48 @@
 
 ## 1. Workspace and UI Foundation
 
-- [ ] 1.1 [MASTER-ONLY] Create the Cargo workspace, toolchain pin, `deny.toml` (including the direct `gpui` dependency ban outside `oriel-ui`), lint policy and a three-OS CI matrix. Verify: `cargo check --workspace && cargo clippy --workspace --all-targets -- -D warnings && cargo deny check`.
+- [x] 1.1 [MASTER-ONLY] Create the Cargo workspace, toolchain pin, `deny.toml` (including the direct `gpui` dependency ban outside `oriel-ui`), lint policy and a three-OS CI matrix. Verify: `cargo check --workspace && cargo clippy --workspace --all-targets -- -D warnings && cargo deny check`.
 - [ ] 1.2 [MASTER-ONLY] Pin `gpui` and `gpui-component`, prove a single resolved `gpui`, and open a themed window on Linux, macOS and Windows with a readable error when no GPU is available. Verify: `cargo tree -i gpui` resolves without an ambiguity error, and `cargo run -p oriel-app -- --smoke` exits 0 on all three OSes.
+  - Done: single `gpui`, themed window and `--smoke` on Linux. Open: macOS, Windows and the message without a GPU.
 - [ ] 1.3 [MASTER-ONLY] Implement the `oriel-ui` core: theme from `oriel-theme`, keymap, focus ring, `Button`, `TextField`, `SecretField`, `VirtualList`, `SplitPane` and `Dialog`, plus a gallery binary. Verify: `cargo test -p oriel-ui && cargo run -p oriel-ui --example gallery -- --snapshot`.
+  - Done: theme, keymap, focus ring, `Button`, `TextField`, concealed values, scrollbar. Open: `SplitPane`, `Dialog`, gallery.
 - [ ] 1.4 [MASTER-ONLY] Measure screen-reader exposure on each OS with the gallery and record results and gaps in `docs/accessibility.md`. Verify: the document lists reader, OS version and result for each core component.
-- [ ] 1.5 [MASTER-ONLY] Implement the Tokio bridge (`ServiceHandle`, events, generation numbers, cancellation) and a mock service. Verify: `cargo test -p oriel-services -- bridge`, including stale-result dropping and shutdown.
+- [x] 1.5 [MASTER-ONLY] Implement the Tokio bridge (`ServiceHandle`, events, generation numbers, cancellation) and a mock service. Verify: `cargo test -p oriel-services -- bridge`, including stale-result dropping and shutdown.
 
 ## 2. Vault Workspace
 
 - [ ] 2.1 [MASTER-ONLY] Implement the vault service over `oriel-store`: open, unlock, lock with erasure, summaries, detail and field decryption, mutations. Verify: `cargo test -p oriel-services -- vault`, including the disk marker-string scan.
+  - Done: open, unlock, lock, summaries, detail, field decryption. Open: mutations and the disk marker-string scan. Mutations wait for `oriel-client` (see Decision 3).
 - [ ] 2.2 [MASTER-ONLY] Implement auto-lock with OS session events (sleep, screen lock, user switch) for the three platforms in `oriel-platform`. Verify: `cargo test -p oriel-platform -- session` and a recorded manual check on each OS.
-- [ ] 2.3 [MASTER-ONLY] Implement onboarding authentication (server URL, OPAQUE, second factor, token rotation) and the unlock screen as the canonical view pattern. Verify: `cargo test -p oriel-app -- unlock` against a local `oriel-server`.
-- [ ] 2.4 [DELEGATE: pi-deepseek] Build the three-pane shell with navigation tree and narrow-width behavior, following 2.3. Files: `crates/oriel-app/src/views/{workspace,nav}.rs`, `crates/oriel-app/tests/workspace.rs`. Verify: `cargo test -p oriel-app -- workspace`.
-- [ ] 2.5 [DELEGATE: pi-deepseek] Implement the search service on `nucleo` with ranking and stale-query dropping. Files: `crates/oriel-services/src/search.rs`, `crates/oriel-services/tests/search.rs`, `crates/oriel-services/benches/search.rs`. Verify: `cargo test -p oriel-services -- search && cargo bench -p oriel-services -- search` with p95 under 16 ms for 10,000 items.
+  - Done: lock when idle and after the clock jumps, as after sleep. Open: the events of the three systems.
+- [x] 2.3 [MASTER-ONLY] Implement onboarding authentication (server URL, OPAQUE, second factor, token rotation) and the unlock screen as the canonical view pattern. Verify: `cargo test -p oriel-app -- unlock` against a local `oriel-server`.
+- [x] 2.4 [DELEGATE: pi-deepseek] Build the three-pane shell with navigation tree and narrow-width behavior, following 2.3. Files: `crates/oriel-app/src/views/{workspace,nav}.rs`, `crates/oriel-app/tests/workspace.rs`. Verify: `cargo test -p oriel-app -- workspace`.
+- [x] 2.5 [DELEGATE: pi-deepseek] Implement the search service on `nucleo` with ranking and stale-query dropping. Files: `crates/oriel-services/src/search.rs`, `crates/oriel-services/tests/search.rs`, `crates/oriel-services/benches/search.rs`. Verify: `cargo test -p oriel-services -- search && cargo bench -p oriel-services -- search` with p95 under 16 ms for 10,000 items.
 - [ ] 2.6 [DELEGATE: pi-deepseek] Build the virtualized item list with selection, multi-select and context menu. Files: `crates/oriel-app/src/views/item_list.rs`, `crates/oriel-app/tests/item_list.rs`. Verify: `cargo test -p oriel-app -- item_list`.
+  - Done: virtualized list with selection by mouse and keys. Open: multi-select and context menu.
 - [ ] 2.7 [DELEGATE: pi-deepseek] Build item detail views for login, passkey, card and identity with reveal, copy and re-conceal. Files: `crates/oriel-app/src/views/detail/{mod,login,card,identity}.rs`, `crates/oriel-app/tests/detail.rs`. Verify: `cargo test -p oriel-app -- detail`.
+  - Done: one view for every type, in `views/detail.rs`. Open: tests of reveal and re-conceal in the view.
 - [ ] 2.8 [DELEGATE: pi-deepseek] Build detail views for note, SSH key, API key, custom fields and attachments. Files: `crates/oriel-app/src/views/detail/{note,ssh_key,api_key,extras}.rs`, `crates/oriel-app/tests/detail_extra.rs`. Verify: `cargo test -p oriel-app -- detail_extra`.
+  - Done: note, SSH key, API key and custom fields, in the same view. Open: attachments.
 - [ ] 2.9 [DELEGATE: pi-deepseek] Build the edit form for login, card and identity with validation and the unsaved-changes dialog. Files: `crates/oriel-app/src/views/edit/{mod,login,card,identity}.rs`, `crates/oriel-app/tests/edit.rs`. Verify: `cargo test -p oriel-app -- edit`.
 - [ ] 2.10 [DELEGATE: pi-deepseek] Build the edit forms for the remaining types and the generator panel with history. Files: `crates/oriel-app/src/views/edit/{note,ssh_key,api_key}.rs`, `crates/oriel-app/src/views/generator.rs`, `crates/oriel-app/tests/edit_extra.rs`. Verify: `cargo test -p oriel-app -- edit_extra`.
 - [ ] 2.11 [DELEGATE: pi-deepseek] Implement sync (delta pull, push queue, WebSocket with backoff) over `oriel-store`. Files: `crates/oriel-services/src/sync/{mod,ws}.rs`, `crates/oriel-services/tests/sync.rs`. Verify: `cargo test -p oriel-services -- sync` against a local `oriel-server`.
+  - Done: delta pull at sign-in, at unlock and every minute. Open: push queue and WebSocket, on `oriel-client`.
 - [ ] 2.12 [DELEGATE: pi-deepseek] Build the conflict comparison view. Files: `crates/oriel-app/src/views/conflict.rs`, `crates/oriel-app/tests/conflict.rs`. Verify: `cargo test -p oriel-app -- conflict`.
 - [ ] 2.13 [DELEGATE: pi-deepseek] Build settings for shortcuts, appearance, scale, language and lock behavior with conflict warnings. Files: `crates/oriel-app/src/views/settings/{mod,shortcuts,appearance,security}.rs`, `crates/oriel-app/tests/settings.rs`. Verify: `cargo test -p oriel-app -- settings`.
+  - Done: the page, with unlocking by fingerprint. Open: the rest.
 
 ## 3. Biometrics, Memory and Clipboard
 
 - [ ] 3.1 [MASTER-ONLY] Implement process hardening and the redacting panic hook before any secret is loaded. Verify: `cargo test -p oriel-platform -- hardening`, and a forced abort leaves no core file on each OS.
+  - Done: hardening on Linux and the panic hook. Open: macOS, Windows and the forced-abort check.
 - [ ] 3.2 [MASTER-ONLY] Implement `BiometricVault` for macOS (Keychain with `biometryCurrentSet`). Verify: `cargo test -p oriel-platform -- biometric_contract` and a recorded device check including fingerprint change.
 - [ ] 3.3 [MASTER-ONLY] Implement `BiometricVault` for Windows (Hello signature derivation with the double-sign check). Verify: the same contract tests and a recorded device check including credential reset.
 - [ ] 3.4 [MASTER-ONLY] Implement `BiometricVault` for Linux (`oo7`, polkit policy file, optional PIN layer) and the limitation notice. Verify: the same contract tests with a mock Secret Service, plus a recorded fingerprint check.
-- [ ] 3.5 [DELEGATE: pi-deepseek] Build the biometric settings and unlock UI over the trait, including unavailable reasons and retry limits. Files: `crates/oriel-app/src/views/settings/biometrics.rs`, `crates/oriel-app/tests/biometrics.rs`. Verify: `cargo test -p oriel-app -- biometrics`.
+  - Done: implementation, policy file, PIN and notice; tested with a real GNOME Keyring and stand-ins for polkit and the reader. Open: the recorded check with a real reader, KDE Wallet, and the round trip before reporting success where the system allows it without a second question.
+- [x] 3.5 [MASTER-ONLY] Build the offer after the first password unlock, the biometric settings and the unlock UI over the trait, including unavailable reasons and retry limits. Moved to the Master because the views handle the PIN and the master password. Files: `crates/oriel-app/src/views/{settings,door,workspace}.rs`. Verify: `cargo test -p oriel-services --test biometrics && cargo test -p oriel-app`.
 - [ ] 3.6 [MASTER-ONLY] Implement sensitive clipboard writes, verified clearing, clear on lock and exit, and the Wayland ownership path. Verify: `cargo test -p oriel-platform -- clipboard`, plus a recorded Windows clipboard-history check.
+  - Done: sensitive writes, verified clearing, clearing on lock and exit; checked on X11. Open: Wayland and the Windows clipboard-history check.
 - [ ] 3.7 [DELEGATE: pi-deepseek] Implement capture protection for Windows and macOS and the per-platform status shown in settings. Files: `crates/oriel-platform/src/capture.rs`, `crates/oriel-platform/tests/capture.rs`. Verify: `cargo test -p oriel-platform -- capture`.
 
 ## 4. Launcher and Browser Bridge
