@@ -57,6 +57,12 @@ interface VaultGateway {
 
 JVM and Swift strings cannot be wiped. Values cross as byte arrays and become strings only where a platform API demands it (`AutofillValue`, `ASPasswordCredential`, on-screen text). This remains a known exposure.
 
+**Client in the core:** `oriel-client` in `oriel-core` holds sign-in, registration, token renewal, the open vault, item details and sync. It does no input or output itself: it hands out requests and takes answers, and Kotlin and Swift only carry them. Refresh tokens work once, so the new one is stored before anything else uses it.
+
+**Pinned parts:** `core.lock` in `oriel-mobile-android` names a commit of `oriel-core`, from which `scripts/fetch.sh` builds the AAR, until a release of the core has one. `server.lock` names the server that the tests run against.
+
+**Sync while locked (planned for 2.6):** the locked phone keeps fetched pages, still encrypted, in an inbox file and applies them at unlock. The tokens for this are sealed by a device key that needs no user.
+
 ### 3. Android unlock
 
 | Path | Keystore key | Behavior |
@@ -66,6 +72,7 @@ JVM and Swift strings cannot be wiped. Values cross as byte arrays and become st
 | Master password | none | Full derivation in `oriel-core` |
 
 - API 29 lacks `setUserAuthenticationParameters`; there the older per-use form is used with a class 3 check through `BiometricManager`.
+- A PIN shorter than six digits is refused before it counts as an attempt.
 - The PIN counter is software state. A rooted attacker able to roll back app storage could reset it. The hardware key still ties guessing to the device, and the PIN setup screen explains that the PIN is a convenience.
 
 ### 4. Android privacy details
