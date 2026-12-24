@@ -59,7 +59,9 @@ JVM and Swift strings cannot be wiped. Values cross as byte arrays and become st
 
 **Client in the core:** `oriel-client` in `oriel-core` holds sign-in, registration, token renewal, the open vault, item details and sync. It does no input or output itself: it hands out requests and takes answers, and Kotlin and Swift only carry them. Refresh tokens work once, so the new one is stored before anything else uses it.
 
-**Pinned parts:** `core.lock` in `oriel-mobile-android` names a commit of `oriel-core`, from which `scripts/fetch.sh` builds the AAR, until a release of the core has one. `server.lock` names the server that the tests run against.
+**Pinned parts:** `scripts/fetch.sh` in `oriel-mobile-android` downloads the releases of `oriel-core` and `oriel-design` and checks their checksums. `server.lock` names the server that the tests run against.
+
+**Releases:** a tag builds the `free` flavor, signed with our own key, and publishes the APK on GitHub. `scripts/smoke.py` uses that shrunk build on API 29 and 36 first, because the other device tests run in a debug build.
 
 **Sync while locked (planned for 2.6):** the locked phone keeps fetched pages, still encrypted, in an inbox file and applies them at unlock. The tokens for this are sealed by a device key that needs no user.
 
