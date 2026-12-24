@@ -7,27 +7,35 @@
 
 ## 1. Android Foundation
 
-- [ ] 1.1 [MASTER-ONLY] Create the Gradle project: version catalog, dependency verification, `play` and `free` flavors, modules from design.md, Detekt, ktlint, Android Lint as errors, and CI. Verify: `./gradlew detekt lint assemblePlayDebug assembleFreeDebug`.
-- [ ] 1.2 [MASTER-ONLY] Implement `VaultGateway` over the pinned `oriel-core-android` AAR with session state, `withSecret` wiping and lock erasure. Verify: `./gradlew :core:vault:connectedDebugAndroidTest`, including the marker-string scan of app storage.
+- [x] 1.1 [MASTER-ONLY] Create the Gradle project: version catalog, dependency verification, `play` and `free` flavors, modules from design.md, Detekt, ktlint, Android Lint as errors, and CI. Verify: `./gradlew detekt lint assemblePlayDebug assembleFreeDebug`.
+  - `app`, `core/vault` and `core/security` exist. The other modules come with their first feature.
+- [x] 1.2 [MASTER-ONLY] Implement `VaultGateway` over the pinned `oriel-core-android` AAR with session state, `withSecret` wiping and lock erasure. Verify: `./gradlew :core:vault:connectedDebugAndroidTest`, including the marker-string scan of app storage.
+  - The storage scan runs in `AppTest`, against a real server. `matches` and `passkeyGet` come with sections 3 and 4.
 - [ ] 1.3 [MASTER-ONLY] Implement the Keystore layer and `BiometricPrompt` unlock with StrongBox fallback, class 3 check, invalidation and the API 29 path. Verify: `./gradlew :core:security:connectedDebugAndroidTest` on API 29 and 36, plus a recorded device check of enrollment change.
-- [ ] 1.4 [MASTER-ONLY] Implement PIN unlock with hardware-bound key and the write-before-attempt counter. Verify: `./gradlew :core:security:connectedDebugAndroidTest --tests '*Pin*'`, including process death between attempts.
-- [ ] 1.5 [MASTER-ONLY] Implement privacy defaults: `FLAG_SECURE`, overlay protection, backup exclusion, auto-lock and the canonical Compose unlock screen. Verify: `./gradlew :app:connectedPlayDebugAndroidTest --tests '*Privacy*' --tests '*Unlock*'`.
+  - Built, and tested on emulators as far as they allow. Open: the check of an enrollment change on a real phone.
+- [x] 1.4 [MASTER-ONLY] Implement PIN unlock with hardware-bound key and the write-before-attempt counter. Verify: `./gradlew :core:security:connectedDebugAndroidTest --tests '*Pin*'`, including process death between attempts.
+- [x] 1.5 [MASTER-ONLY] Implement privacy defaults: `FLAG_SECURE`, overlay protection, backup exclusion, auto-lock and the canonical Compose unlock screen. Verify: `./gradlew :app:connectedPlayDebugAndroidTest --tests '*Privacy*' --tests '*Unlock*'`.
 - [ ] 1.6 [MASTER-ONLY] Implement onboarding sign-in (server URL, OPAQUE, second factor, token storage). Verify: `./gradlew :app:connectedPlayDebugAndroidTest --tests '*Onboarding*'` against a local `oriel-server`.
+  - Built, with sign-in, registration and stored tokens tested on API 29 and 36. Open: a test of the second factor.
 - [ ] 1.7 [MASTER-ONLY] Offer biometric unlock once after the first unlock with the master password ("Turn on" / "Not now"), reusing the setup from the settings. Verify: `./gradlew :app:connectedPlayDebugAndroidTest --tests '*BiometricOffer*'`, including that a declined offer does not return.
 
 ## 2. Android Vault Features
 
 - [ ] 2.1 [DELEGATE: pi-deepseek] Build the vault list, search and adaptive two-pane navigation, following 1.5. Files: `feature/vault/{VaultListScreen,VaultListViewModel,VaultNav}.kt` and their tests. Verify: `./gradlew :feature:vault:testDebugUnitTest :feature:vault:connectedDebugAndroidTest`.
+  - A first list with search exists in `app`. Open: the two-pane layout and the move to `feature/vault`.
 - [ ] 2.2 [DELEGATE: pi-deepseek] Build detail screens for all item types with reveal, copy and code countdown. Files: `feature/vault/detail/{DetailScreen,DetailViewModel,SecretRow,TotpRow}.kt` and one test. Verify: `./gradlew :feature:vault:testDebugUnitTest --tests '*Detail*'`.
+  - First detail screens exist in `app`. Open: the move to `feature/vault` and its own tests.
 - [ ] 2.3 [DELEGATE: pi-deepseek] Build edit screens for login, card and identity with encrypted drafts. Files: `feature/vault/edit/{EditScreen,EditViewModel,LoginForm,CardIdentityForms}.kt` and one test. Verify: `./gradlew :feature:vault:testDebugUnitTest --tests '*Edit*'`, including unknown-field preservation.
 - [ ] 2.4 [DELEGATE: pi-deepseek] Build edit forms for note, SSH key, API key and custom fields, and the generator screen. Files: `feature/vault/edit/{NoteForm,KeyForms,CustomFields}.kt`, `feature/vault/GeneratorScreen.kt` and one test. Verify: `./gradlew :feature:vault:testDebugUnitTest`.
-- [ ] 2.5 [MASTER-ONLY] Implement sensitive clipboard handling with clear tracking and the background-expiry path. Verify: `./gradlew :core:security:connectedDebugAndroidTest --tests '*Clipboard*'`.
+- [x] 2.5 [MASTER-ONLY] Implement sensitive clipboard handling with clear tracking and the background-expiry path. Verify: `./gradlew :core:security:connectedDebugAndroidTest --tests '*Clipboard*'`.
 - [ ] 2.6 [DELEGATE: pi-deepseek] Implement sync workers and scheduling over `oriel-store`, working while locked. Files: `core/sync/{SyncWorker,SyncScheduler,SyncModule}.kt` and one test. Verify: `./gradlew :core:sync:testDebugUnitTest`.
+  - Needs a way in the core to store fetched pages while locked and to apply them at unlock, see design.md.
 - [ ] 2.7 [DELEGATE: pi-deepseek] Implement the push receivers: UnifiedPush in both flavors and FCM in `play`, passing on empty wake-ups only. Files: `core/sync/push/{UnifiedPushReceiver,FcmService,PushRegistrar}.kt` and one test. Verify: `./gradlew :core:sync:testPlayDebugUnitTest :core:sync:testFreeDebugUnitTest`.
 - [ ] 2.8 [DELEGATE: pi-deepseek] Implement the QR scanner with ML Kit and ZXing analyzers behind one interface, plus image and manual entry. Files: `feature/totp/{ScannerScreen,QrAnalyzer,MlKitAnalyzer,ZxingAnalyzer}.kt` and one test. Verify: `./gradlew :feature:totp:testPlayDebugUnitTest :feature:totp:testFreeDebugUnitTest`.
 - [ ] 2.9 [DELEGATE: pi-deepseek] Build the import flow with file picker, preview and atomic commit through `oriel-core`. Files: `feature/importer/{ImportScreen,ImportViewModel}.kt` and one test. Verify: `./gradlew :feature:importer:testDebugUnitTest`.
 - [ ] 2.10 [DELEGATE: pi-deepseek] Build the Vault Health screen with opt-in breach checks. Files: `feature/health/{HealthScreen,HealthViewModel}.kt` and one test. Verify: `./gradlew :feature:health:testDebugUnitTest`.
 - [ ] 2.11 [DELEGATE: pi-deepseek] Build settings (security, sync, appearance, language, agents list with revoke). Files: `feature/settings/{SettingsScreen,SecuritySettings,SyncSettings,AgentsScreen}.kt` and one test. Verify: `./gradlew :feature:settings:testDebugUnitTest`.
+  - Security, clipboard and account settings exist in `app`.
 
 ## 3. Caller Verification and Classification
 
