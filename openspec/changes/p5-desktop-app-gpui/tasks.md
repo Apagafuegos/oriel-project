@@ -17,7 +17,7 @@
 ## 2. Vault Workspace
 
 - [ ] 2.1 [MASTER-ONLY] Implement the vault service over `oriel-store`: open, unlock, lock with erasure, summaries, detail and field decryption, mutations. Verify: `cargo test -p oriel-services -- vault`, including the disk marker-string scan.
-  - Done: open, unlock, lock, summaries, detail, field decryption. Open: mutations and the disk marker-string scan. Mutations wait for `oriel-client` (see Decision 3).
+  - Done, on `LocalVault` of `oriel-client` 0.6.0 instead of `oriel-store`: also create, change, trash and restore. Open: the disk marker-string scan.
 - [ ] 2.2 [MASTER-ONLY] Implement auto-lock with OS session events (sleep, screen lock, user switch) for the three platforms in `oriel-platform`. Verify: `cargo test -p oriel-platform -- session` and a recorded manual check on each OS.
   - Done: lock when idle and after the clock jumps, as after sleep. Open: the events of the three systems.
 - [x] 2.3 [MASTER-ONLY] Implement onboarding authentication (server URL, OPAQUE, second factor, token rotation) and the unlock screen as the canonical view pattern. Verify: `cargo test -p oriel-app -- unlock` against a local `oriel-server`.
@@ -30,9 +30,11 @@
 - [ ] 2.8 [DELEGATE: pi-deepseek] Build detail views for note, SSH key, API key, custom fields and attachments. Files: `crates/oriel-app/src/views/detail/{note,ssh_key,api_key,extras}.rs`, `crates/oriel-app/tests/detail_extra.rs`. Verify: `cargo test -p oriel-app -- detail_extra`.
   - Done: note, SSH key, API key and custom fields, in the same view. Open: attachments.
 - [ ] 2.9 [DELEGATE: pi-deepseek] Build the edit form for login, card and identity with validation and the unsaved-changes dialog. Files: `crates/oriel-app/src/views/edit/{mod,login,card,identity}.rs`, `crates/oriel-app/tests/edit.rs`. Verify: `cargo test -p oriel-app -- edit`.
+  - Done for every kind of item in `views/form.rs`, with the discard question. Open: tags, favorites and the match rule of a website in the form.
 - [ ] 2.10 [DELEGATE: pi-deepseek] Build the edit forms for the remaining types and the generator panel with history. Files: `crates/oriel-app/src/views/edit/{note,ssh_key,api_key}.rs`, `crates/oriel-app/src/views/generator.rs`, `crates/oriel-app/tests/edit_extra.rs`. Verify: `cargo test -p oriel-app -- edit_extra`.
+  - Done: all kinds in `views/form.rs`, custom fields, and the generator. Open: the history of the generator.
 - [ ] 2.11 [DELEGATE: pi-deepseek] Implement sync (delta pull, push queue, WebSocket with backoff) over `oriel-store`. Files: `crates/oriel-services/src/sync/{mod,ws}.rs`, `crates/oriel-services/tests/sync.rs`. Verify: `cargo test -p oriel-services -- sync` against a local `oriel-server`.
-  - Done: delta pull at sign-in, at unlock and every minute. Open: push queue and WebSocket, on `oriel-client`.
+  - Done: pull and push queue with `Sync` of `oriel-client`, at sign-in, at unlock, every minute and after each change. Open: WebSocket.
 - [ ] 2.12 [DELEGATE: pi-deepseek] Build the conflict comparison view. Files: `crates/oriel-app/src/views/conflict.rs`, `crates/oriel-app/tests/conflict.rs`. Verify: `cargo test -p oriel-app -- conflict`.
 - [ ] 2.13 [DELEGATE: pi-deepseek] Build settings for shortcuts, appearance, scale, language and lock behavior with conflict warnings. Files: `crates/oriel-app/src/views/settings/{mod,shortcuts,appearance,security}.rs`, `crates/oriel-app/tests/settings.rs`. Verify: `cargo test -p oriel-app -- settings`.
   - Done: the page, with unlocking by fingerprint. Open: the rest.

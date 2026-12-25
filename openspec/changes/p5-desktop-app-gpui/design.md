@@ -73,9 +73,9 @@ At unlock, summaries (no secrets) are decrypted in chunks into an `Arc<[ItemSumm
 
 One table in `oriel-services` (`detail.rs`) lists the fields of every item type in order and says which are secret. One view shows them all, so a new type or field needs no new view, and no view decides what is secret.
 
-The store keeps folders as items whose id has a prefix, because its schema has no table for them.
+The app uses the released `oriel-core` v0.6.0. `LocalVault` and `Sync` of `oriel-client` hold the vault and the queue of changes, behind `ServiceHandle`. The store of v0.6.0 has another file name (`vault-<user>-2.db`), because the new version empties an older one but still counts it as synced. The older file is deleted at the next sign-in or unlock with the password; it only had copies of what the server has.
 
-The app uses the released `oriel-core` v0.5.0. Account, vault and sync code sits behind `ServiceHandle`, so that `oriel-client`, once released, can replace it without touching the interface. Editing and pushing changes are built on `oriel-client`, not on the older store calls.
+Editing works on a draft with all secrets of one item. What the app does not know about the item stays in it. If the server takes an earlier change of the same device while the user edits, that is no conflict. If another device has changed the item, both versions are kept. Items in the trash show their name only, until they are restored.
 
 ### 4. Biometric unlock per platform
 
