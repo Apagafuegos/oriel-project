@@ -34,7 +34,8 @@
   - Needs a way in the core to store fetched pages while locked and to apply them at unlock, see design.md.
 - [ ] 2.7 [DELEGATE: pi-deepseek] Implement the push receivers: UnifiedPush in both flavors and FCM in `play`, passing on empty wake-ups only. Files: `core/sync/push/{UnifiedPushReceiver,FcmService,PushRegistrar}.kt` and one test. Verify: `./gradlew :core:sync:testPlayDebugUnitTest :core:sync:testFreeDebugUnitTest`.
 - [ ] 2.8 [DELEGATE: pi-deepseek] Implement the QR scanner with ML Kit and ZXing analyzers behind one interface, plus image and manual entry. Files: `feature/totp/{ScannerScreen,QrAnalyzer,MlKitAnalyzer,ZxingAnalyzer}.kt` and one test. Verify: `./gradlew :feature:totp:testPlayDebugUnitTest :feature:totp:testFreeDebugUnitTest`.
-- [ ] 2.9 [DELEGATE: pi-deepseek] Build the import flow with file picker, preview and atomic commit through `oriel-core`. Files: `feature/importer/{ImportScreen,ImportViewModel}.kt` and one test. Verify: `./gradlew :feature:importer:testDebugUnitTest`.
+- [x] 2.9 [DELEGATE: pi-deepseek] Build the import flow with file picker, preview and atomic commit through `oriel-core`. Files: `feature/importer/{ImportScreen,ImportViewModel}.kt` and one test. Verify: `./gradlew :feature:importer:testDebugUnitTest`.
+  - In `app`, `ui/ImportScreen.kt`, tested on devices with the real file picker while the vault locks at once.
 - [ ] 2.10 [DELEGATE: pi-deepseek] Build the Vault Health screen with opt-in breach checks. Files: `feature/health/{HealthScreen,HealthViewModel}.kt` and one test. Verify: `./gradlew :feature:health:testDebugUnitTest`.
 - [ ] 2.11 [DELEGATE: pi-deepseek] Build settings (security, sync, appearance, language, agents list with revoke). Files: `feature/settings/{SettingsScreen,SecuritySettings,SyncSettings,AgentsScreen}.kt` and one test. Verify: `./gradlew :feature:settings:testDebugUnitTest`.
   - Security, clipboard and account settings exist in `app`.

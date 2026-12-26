@@ -85,7 +85,9 @@
 - [ ] 6.2 [DELEGATE: pi-deepseek] Implement opt-in breach checks through the server proxy with not-checked states. Files: `crates/oriel-services/src/health/breach.rs`, `crates/oriel-services/tests/breach.rs`. Verify: `cargo test -p oriel-services -- breach`, asserting that only five-character prefixes are sent.
 - [ ] 6.3 [DELEGATE: pi-deepseek] Build the Vault Health dashboard. Files: `crates/oriel-app/src/views/health.rs`, `crates/oriel-app/tests/health.rs`. Verify: `cargo test -p oriel-app -- health`.
 - [ ] 6.4 [MASTER-ONLY] Implement the atomic import service with preview, duplicate detection and encryption before commit. Verify: `cargo test -p oriel-services -- import`, including failure injection at each step.
-- [ ] 6.5 [DELEGATE: pi-deepseek] Build the import wizard with preview, warnings and the export-removal step using the exact wording from the spec. Files: `crates/oriel-app/src/views/import.rs`, `crates/oriel-app/tests/import.rs`. Verify: `cargo test -p oriel-app -- import`.
+  - The core reads the files and imports them in one transaction, for every app: JSON and CSV of Bitwarden, and CSV of Chrome, Edge, Firefox, Safari, 1Password, LastPass, Proton Pass and KeePassXC. Folders become tags, because no app can make folders yet. Open: failure injection at each step.
+- [x] 6.5 [DELEGATE: pi-deepseek] Build the import wizard with preview, warnings and the export-removal step using the exact wording from the spec. Files: `crates/oriel-app/src/views/import.rs`, `crates/oriel-app/tests/import.rs`. Verify: `cargo test -p oriel-app -- import`.
+  - A card in Settings, `views/settings/import.rs`, tested with the shell.
 
 ## 7. Agent Access Scaffold
 
