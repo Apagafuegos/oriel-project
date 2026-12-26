@@ -30,9 +30,9 @@
 - [ ] 2.8 [DELEGATE: pi-deepseek] Build detail views for note, SSH key, API key, custom fields and attachments. Files: `crates/oriel-app/src/views/detail/{note,ssh_key,api_key,extras}.rs`, `crates/oriel-app/tests/detail_extra.rs`. Verify: `cargo test -p oriel-app -- detail_extra`.
   - Done: note, SSH key, API key and custom fields, in the same view. Open: attachments.
 - [ ] 2.9 [DELEGATE: pi-deepseek] Build the edit form for login, card and identity with validation and the unsaved-changes dialog. Files: `crates/oriel-app/src/views/edit/{mod,login,card,identity}.rs`, `crates/oriel-app/tests/edit.rs`. Verify: `cargo test -p oriel-app -- edit`.
-  - Done for every kind of item in `views/form.rs`, with the discard question. Open: tags, favorites and the match rule of a website in the form.
+  - Done for every kind of item in `views/form.rs`, with the discard question, tags and favorites. Open: the match rule of a website in the form.
 - [ ] 2.10 [DELEGATE: pi-deepseek] Build the edit forms for the remaining types and the generator panel with history. Files: `crates/oriel-app/src/views/edit/{note,ssh_key,api_key}.rs`, `crates/oriel-app/src/views/generator.rs`, `crates/oriel-app/tests/edit_extra.rs`. Verify: `cargo test -p oriel-app -- edit_extra`.
-  - Done: all kinds in `views/form.rs`, custom fields, and the generator. Open: the history of the generator.
+  - Done: all kinds in `views/form.rs`, custom fields, and the generator, which replaces an existing password only when the user takes the new one. Open: the history of the generator.
 - [ ] 2.11 [DELEGATE: pi-deepseek] Implement sync (delta pull, push queue, WebSocket with backoff) over `oriel-store`. Files: `crates/oriel-services/src/sync/{mod,ws}.rs`, `crates/oriel-services/tests/sync.rs`. Verify: `cargo test -p oriel-services -- sync` against a local `oriel-server`.
   - Done: pull and push queue with `Sync` of `oriel-client`, at sign-in, at unlock, every minute and after each change. Open: WebSocket.
 - [ ] 2.12 [DELEGATE: pi-deepseek] Build the conflict comparison view. Files: `crates/oriel-app/src/views/conflict.rs`, `crates/oriel-app/tests/conflict.rs`. Verify: `cargo test -p oriel-app -- conflict`.
@@ -55,13 +55,21 @@
 ## 4. Launcher and Browser Bridge
 
 - [ ] 4.1 [MASTER-ONLY] Implement the hotkey service (global-hotkey, Wayland portal, `--launcher` command, conflict reporting) and the warm launcher window. Verify: `cargo test -p oriel-platform -- hotkey` and `cargo run -p oriel-app -- --bench-launcher` with p95 under 50 ms.
-- [ ] 4.2 [DELEGATE: pi-deepseek] Build the launcher view and copy, open and show actions on 4.1. Files: `crates/oriel-app/src/views/launcher.rs`, `crates/oriel-app/tests/launcher.rs`. Verify: `cargo test -p oriel-app -- launcher`.
+  - Done: the keys, the portal, `--launcher` and the report of a conflict. The window is created when it is asked for, not kept warm. Open: `--bench-launcher` and the 50 ms limit, and a check on a Wayland desktop.
+- [x] 4.2 [DELEGATE: pi-deepseek] Build the launcher view and copy, open and show actions on 4.1. Files: `crates/oriel-app/src/views/launcher.rs`, `crates/oriel-app/tests/launcher.rs`. Verify: `cargo test -p oriel-app -- launcher`.
+  - Done in `views/launcher.rs`: open and fill, open and copy, copy user name, password and code, show in vault.
 - [ ] 4.3 [MASTER-ONLY] Implement the protected local endpoint for the three platforms with peer checks and unsafe-path refusal. Verify: `cargo test -p oriel-bridge -- endpoint`, including a second-user test in the Linux CI container.
-- [ ] 4.4 [MASTER-ONLY] Implement `oriel-nm-host` as an opaque relay with extension identifier checks. Verify: `cargo test -p oriel-nm-host`, and a capture test finds no marker strings.
-- [ ] 4.5 [MASTER-ONLY] Implement pairing, pinning, revocation, unlock requests with rate limits, and lock broadcast (needs CR-3, CR-8 and CR-9 from `oriel-core` v0.3.0, with one handshake per pairing). Verify: `cargo test -p oriel-bridge -- pairing unlock lock`.
+  - Done in the crate `oriel-endpoint` for Unix and Windows. macOS uses a folder of the user instead of the App Group. Open: the test with a second user.
+- [x] 4.4 [MASTER-ONLY] Implement `oriel-nm-host` as an opaque relay with extension identifier checks. Verify: `cargo test -p oriel-nm-host`, and a capture test finds no marker strings.
+  - Done. The relay takes only the published identifiers, and its test finds no marker strings.
+- [x] 4.5 [MASTER-ONLY] Implement pairing, pinning, revocation, unlock requests with rate limits, and lock broadcast (needs CR-3, CR-8 and CR-9 from `oriel-core` v0.3.0, with one handshake per pairing). Verify: `cargo test -p oriel-bridge -- pairing unlock lock`.
+  - Done on `oriel-core` 0.6.0. While words are compared, a second connection is refused and the first one goes on, see design.md section 8.
 - [ ] 4.6 [DELEGATE: pi-deepseek] Implement browser detection, manifest installation, verification, repair and removal. Files: `crates/oriel-bridge/src/manifests/{mod,linux,macos,windows}.rs`, `crates/oriel-bridge/tests/manifests.rs`. Verify: `cargo test -p oriel-bridge -- manifests`.
-- [ ] 4.7 [DELEGATE: pi-deepseek] Build the browser integration screen: detected browsers, pairing words, paired list and revocation. Files: `crates/oriel-app/src/views/settings/browsers.rs`, `crates/oriel-app/tests/browsers.rs`. Verify: `cargo test -p oriel-app -- browsers`.
+  - Done: detection, registration at start and on pairing, repair and removal, on Windows also when the app is uninstalled. Open: the same on Linux and macOS.
+- [x] 4.7 [DELEGATE: pi-deepseek] Build the browser integration screen: detected browsers, pairing words, paired list and revocation. Files: `crates/oriel-app/src/views/settings/browsers.rs`, `crates/oriel-app/tests/browsers.rs`. Verify: `cargo test -p oriel-app -- browsers`.
+  - Done in `views/settings/browsers.rs`.
 - [ ] 4.8 [MASTER-ONLY] Implement open-and-fill (needs CR-5) and run the bridge against the real extension in Chrome and Firefox. Verify: `cargo xtask e2e-bridge --browser chrome` and `--browser firefox` pass pairing, unlock, lock and open-and-fill.
+  - Done with Chromium and the real extension, by hand: pairing, unlock, refusal, lock from both sides, open and fill, and connecting again. Open: Firefox, and `cargo xtask e2e-bridge`.
 
 ## 5. SSH Agent
 
@@ -88,7 +96,9 @@
 ## 8. Packaging and Release Gates
 
 - [ ] 8.1 [DELEGATE: pi-deepseek] Add Linux packages with desktop entry, polkit policy, icons and host registration. Files: `packaging/linux/{deb.toml,rpm.spec,appimage.yml,com.oriel.desktop.policy,flatpak.yml}`. Verify: `cargo xtask package linux`, then install and remove in clean Debian and Fedora containers.
+  - Done: `scripts/package.sh` makes a .deb with desktop entry, polkit policy and icon. Open: rpm, AppImage and Flatpak.
 - [ ] 8.2 [MASTER-ONLY] Add macOS signing, entitlements and notarization and the signed Windows installer, driven by CI secrets. Verify: `spctl -a -vv` on macOS and `signtool verify /pa` on Windows pass; without credentials the job builds unsigned nightlies.
+  - Done: an unsigned .dmg and Windows installer from CI. Open: signing and notarization, which need paid accounts.
 - [ ] 8.3 [DELEGATE: pi-deepseek] Implement the performance suite: cold start, idle memory and CPU, scroll frame times, launcher. Files: `tests/perf/{main,metrics}.rs`, `.github/workflows/perf.yml`. Verify: `cargo xtask perf --gate`.
 - [ ] 8.4 [MASTER-ONLY] Implement signed update checks and review the bridge, SSH, biometric and approval code, recording results in `docs/security-review.md`. Verify: `cargo test -p oriel-services -- update`, no open high or medium findings, and `cargo audit` is clean.
 - [ ] 8.5 [MASTER-ONLY] Run the full acceptance pass on Linux, macOS and Windows for all four capabilities. Verify: `cargo test --workspace && cargo xtask perf --gate`, with the completed checklist in `docs/acceptance.md`.

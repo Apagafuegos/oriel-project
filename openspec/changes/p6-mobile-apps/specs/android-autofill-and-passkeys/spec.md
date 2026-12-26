@@ -64,7 +64,11 @@ Suggestions SHALL appear inline in keyboards that support it and otherwise in th
 - **THEN** the same matches appear in the dropdown
 
 ### Requirement: Save and Update on Android
-The service SHALL offer to save new logins and update changed ones after sign-in, including multi-step forms, with the verified app or site shown. It MUST skip unchanged values, vetoed fields and never-save entries, and MUST NOT write anything without confirmation.
+The service SHALL offer to save new logins and update changed ones after sign-in, including multi-step forms, with the verified app or site shown. It MUST skip unchanged values, vetoed fields and never-save entries, and MUST NOT write anything without confirmation. A generated password that the user takes SHALL be stored at once, because not every form leads to a save prompt; the prompt then adds the username to the same login.
+
+#### Scenario: Sign-up without a save prompt
+- **WHEN** the user takes a generated password and the system never offers to save
+- **THEN** a login with that password and the app or site is in the vault
 
 #### Scenario: Username and password on separate screens
 - **WHEN** an app asks for the username and password on two screens

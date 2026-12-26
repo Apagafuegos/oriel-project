@@ -82,8 +82,12 @@ Pairing SHALL require a mutual hybrid post-quantum handshake with the extension 
 - **THEN** the desktop refuses without showing a prompt that could be clicked by accident
 
 #### Scenario: Repeated handshake while pairing
-- **WHEN** a second first handshake message arrives during one pairing, or its handshake fails
+- **WHEN** a handshake fails during a pairing
 - **THEN** the pairing ends without words to confirm, and only the user can start a new one
+
+#### Scenario: Second connection while comparing words
+- **WHEN** another connection tries to pair while the user compares the words of the first one
+- **THEN** it is refused without showing anything, and the first pairing goes on with the same words
 
 #### Scenario: Revoked browser
 - **WHEN** the user revokes a paired browser while it is connected
