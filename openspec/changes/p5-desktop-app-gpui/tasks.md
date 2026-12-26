@@ -65,7 +65,7 @@
 - [x] 4.5 [MASTER-ONLY] Implement pairing, pinning, revocation, unlock requests with rate limits, and lock broadcast (needs CR-3, CR-8 and CR-9 from `oriel-core` v0.3.0, with one handshake per pairing). Verify: `cargo test -p oriel-bridge -- pairing unlock lock`.
   - Done on `oriel-core` 0.6.0. While words are compared, a second connection is refused and the first one goes on, see design.md section 8.
 - [ ] 4.6 [DELEGATE: pi-deepseek] Implement browser detection, manifest installation, verification, repair and removal. Files: `crates/oriel-bridge/src/manifests/{mod,linux,macos,windows}.rs`, `crates/oriel-bridge/tests/manifests.rs`. Verify: `cargo test -p oriel-bridge -- manifests`.
-  - Done: detection, registration at start and on pairing, repair and removal. Open: removal when the app is uninstalled.
+  - Done: detection, registration at start and on pairing, repair and removal, on Windows also when the app is uninstalled. Open: the same on Linux and macOS.
 - [x] 4.7 [DELEGATE: pi-deepseek] Build the browser integration screen: detected browsers, pairing words, paired list and revocation. Files: `crates/oriel-app/src/views/settings/browsers.rs`, `crates/oriel-app/tests/browsers.rs`. Verify: `cargo test -p oriel-app -- browsers`.
   - Done in `views/settings/browsers.rs`.
 - [ ] 4.8 [MASTER-ONLY] Implement open-and-fill (needs CR-5) and run the bridge against the real extension in Chrome and Firefox. Verify: `cargo xtask e2e-bridge --browser chrome` and `--browser firefox` pass pairing, unlock, lock and open-and-fill.
