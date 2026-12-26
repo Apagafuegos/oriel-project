@@ -113,7 +113,7 @@ Before loading any secret: Linux `prctl(PR_SET_DUMPABLE, 0)` and `RLIMIT_CORE = 
 
 ### 7. Quick Launcher
 
-The launcher window is created hidden after unlock and kept warm. Showing it resets state and requests focus. `global-hotkey` serves Windows, macOS and X11; Wayland uses the GlobalShortcuts portal through `ashpd`. A single-instance command (`oriel-desktop --launcher`) covers other desktops. Wayland compositors may refuse to place or raise a window, so centering is requested, not assumed.
+The launcher window is created each time and closed after use, so that no hidden window holds the vault. The app goes on running after its last window is closed, while the hotkey is on or a browser is paired. `global-hotkey` serves Windows, macOS and X11; Wayland uses the GlobalShortcuts portal through `ashpd`. A single-instance command (`oriel-desktop --launcher`) covers other desktops. Wayland compositors may refuse to place or raise a window, so centering is requested, not assumed.
 
 ### 8. Browser bridge
 
@@ -126,6 +126,11 @@ extension ══ Noise-XX + X-Wing, end to end ═══════════
 - Endpoint: Unix socket in `$XDG_RUNTIME_DIR/oriel/` (directory `0700`, socket `0600`) with peer-credential checks; the App Group container on macOS; a named pipe with a current-user DACL, first-instance flag and remote clients rejected on Windows.
 - Messages, from `oriel-ipc-proto`: `bridge/hello`, `unlock/request`, `lock/broadcast`, `vault/changed`, `agent/fill`, plus `fill/open` (CR-5).
 - Same-user malware can start the host itself. Pairing with pinned identities is what stops it from acting as the browser; it cannot stop it from reading that user's browser profile.
+
+- One connection at a time may try to pair. A second one that comes while the user compares words is refused, and the first one goes on. Ending the pairing instead would let any program of the user stop every attempt. A failed handshake ends the pairing.
+- While the vault is open, unlocking a browser needs the master password or a fingerprint, unless the user has chosen to unlock both together. While it is locked, the unlock screen has a checkbox for the browser that asks.
+- The keys of the app and those of the paired browsers are in `browsers.json`, in the folder of the app with mode `0700`. They must work while the vault is locked. They identify the app and open nothing.
+- The Chromium extension has a fixed identifier through the `key` in its manifest, because the registration has to name it.
 
 Registration paths cover Chrome, Chromium, Edge, Brave, Vivaldi and Firefox per OS, written atomically, with a manifest naming only the published extension identifiers.
 

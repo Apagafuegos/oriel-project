@@ -26,7 +26,7 @@
 - [ ] 2.2 [DELEGATE: pi-deepseek] Build detail screens for all item types with reveal, copy and code countdown. Files: `feature/vault/detail/{DetailScreen,DetailViewModel,SecretRow,TotpRow}.kt` and one test. Verify: `./gradlew :feature:vault:testDebugUnitTest --tests '*Detail*'`.
   - First detail screens exist in `app`. Open: the move to `feature/vault` and its own tests.
 - [ ] 2.3 [DELEGATE: pi-deepseek] Build edit screens for login, card and identity with encrypted drafts. Files: `feature/vault/edit/{EditScreen,EditViewModel,LoginForm,CardIdentityForms}.kt` and one test. Verify: `./gradlew :feature:vault:testDebugUnitTest --tests '*Edit*'`, including unknown-field preservation.
-  - A form for every kind of item exists in `app`. It keeps unknown values. Open: encrypted drafts, tags, favorites and the match rule of a website.
+  - A form for every kind of item exists in `app`, with tags and favorites. It keeps unknown values. Open: encrypted drafts and the match rule of a website.
 - [ ] 2.4 [DELEGATE: pi-deepseek] Build edit forms for note, SSH key, API key and custom fields, and the generator screen. Files: `feature/vault/edit/{NoteForm,KeyForms,CustomFields}.kt`, `feature/vault/GeneratorScreen.kt` and one test. Verify: `./gradlew :feature:vault:testDebugUnitTest`.
   - The other kinds, custom fields and the generator exist in `app`. Open: the move to `feature/vault`.
 - [x] 2.5 [MASTER-ONLY] Implement sensitive clipboard handling with clear tracking and the background-expiry path. Verify: `./gradlew :core:security:connectedDebugAndroidTest --tests '*Clipboard*'`.
@@ -42,18 +42,27 @@
 ## 3. Caller Verification and Classification
 
 - [ ] 3.1 [MASTER-ONLY] Implement caller verification: signing certificates, saved package links, Digital Asset Links with caching and the browser allowlist. Verify: `./gradlew :core:security:testDebugUnitTest --tests '*Caller*'`, including look-alike, redirect, stale-cache and offline cases.
+  - Done in `core/autofill/Caller.kt` and `app/autofill/{Callers,Website,LinkedApps}.kt`. Open: a check with a real browser.
 - [ ] 3.2 [DELEGATE: pi-deepseek] Port the lexicon reference classifier to Kotlin over the `oriel-design` package. Files: `feature/autofill/classify/{Normalizer,Scorer,Lexicon}.kt`, `feature/autofill/ConformanceTest.kt`. Verify: `./gradlew :feature:autofill:testDebugUnitTest --tests '*Conformance*'` with every vector equal.
+  - Done in `core/autofill`, with every vector equal.
 - [ ] 3.3 [DELEGATE: pi-deepseek] Implement `AssistStructure` parsing into classifier input for native and web nodes. Files: `feature/autofill/parse/{StructureParser,ParsedField}.kt` and one test. Verify: `./gradlew :feature:autofill:testDebugUnitTest --tests '*Parser*'`.
+  - Done in `core/autofill`, for native and web nodes.
 
 ## 4. Android Autofill and Credential Provider
 
 - [ ] 4.1 [MASTER-ONLY] Implement `OrielAutofillService` fill handling: deadlines, cancellation, locked state, placeholder datasets and authenticated value return. Verify: `./gradlew :feature:autofill:connectedDebugAndroidTest --tests '*Fill*'`, asserting that no secret is in the first response.
+  - Done in `app/autofill`, tested on API 29 and 36 against another app. Open: the time limits.
 - [ ] 4.2 [DELEGATE: pi-deepseek] Implement inline and dropdown presentations with the 5-match limit and search entry. Files: `feature/autofill/ui/{InlinePresentations,DropdownPresentations}.kt` and one test. Verify: `./gradlew :feature:autofill:testDebugUnitTest --tests '*Presentation*'`.
+  - Done in `app/autofill/Suggestions.kt`.
 - [ ] 4.3 [MASTER-ONLY] Implement save and update handling, including multi-screen flows and never-save entries. Verify: `./gradlew :feature:autofill:connectedDebugAndroidTest --tests '*Save*'`.
+  - Done: new and changed logins, several screens, never-save entries, and saving after unlocking. A generated password is stored as soon as it is used.
 - [ ] 4.4 [MASTER-ONLY] Implement `OrielCredentialProviderService` for passkeys and passwords with origin rules, asset links and persist-before-return (needs CR-6). Verify: `./gradlew :feature:passkeys:connectedDebugAndroidTest` with an independent relying-party verifier.
+  - Done for passkeys in `app/passkeys`, on a core with `client_data_hash` (oriel-core #32). Open: passwords through the credential provider, and an independent verifier.
 - [ ] 4.5 [MASTER-ONLY] Implement single-tap biometrics through the system sheet with fallback activity below API 35. Verify: `./gradlew :feature:passkeys:connectedDebugAndroidTest --tests '*Biometric*'` on API 34 and 36.
 - [ ] 4.6 [DELEGATE: pi-deepseek] Build guided setup with true state checks for autofill, credential provider and Chrome's third-party mode; the Master confirms Chrome's authority and intent from its documentation in the brief. Files: `feature/setup/{SetupScreen,SetupState,ChromeAutofillState}.kt` and one test. Verify: `./gradlew :feature:setup:testDebugUnitTest`.
+  - Done: a card in the vault and the settings check the real state of autofill, passkeys and Chrome.
 - [ ] 4.7 [DELEGATE: pi-deepseek] Build a test companion app with login, two-step, card, code, search and passkey screens. Files: `testapp/{MainActivity,LoginScreens,PasskeyScreen}.kt`, `testapp/build.gradle.kts`. Verify: `./gradlew :testapp:assembleDebug`, and tests 4.1 to 4.5 run against it.
+  - A small shop with sign-in and sign-up lives in `androidTest`. Open: the other screens.
 
 ## 5. Android Release
 
