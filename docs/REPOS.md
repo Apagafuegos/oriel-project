@@ -16,7 +16,7 @@ Oriel strictly avoids a monorepo. Every independently releasable product or shar
 | 5 | `oriel-desktop` | Frontend Master | Rust + GPUI (exact pinned behind `oriel-ui`) + `gpui-component` + Tokio bridge + `oriel-core`/`oriel-store` + `oo7`/Keychain/WinHello + `ssh-agent-lib` | Signed installers (`.deb`/`.rpm`/AppImage/Flatpak, notarized `.dmg`, Windows MSI/MSIX) + bundled `oriel-nm-host` native messaging binary |
 | 6 | `oriel-mobile-android` | Frontend Master | Kotlin 2.x + Jetpack Compose (Material 3) + Hilt + `androidx.credentials` + `AutofillService` + `oriel-core-android` AAR | Play Store AAB (internal → production) + optional F-Droid reproducible APK |
 | 7 | `oriel-apple` | Frontend Master | Swift 6 + SwiftUI + `ASCredentialProviderViewController` + `SafariWebExtensionHandler` + `OrielCore.xcframework` | iOS App Store IPA (app + AutoFill/Passkey provider + iOS Safari extension) + macOS Safari Web Extension container app |
-| 8 | `oriel-agent` | Shared (Backend core, Frontend browser bridge) | Rust + `rmcp` (official MCP SDK: `stdio` + `streamable-http`) + `clap` + `reqwest`/`rustls` + `aho-corasick` + `oriel-ipc-proto` | Static `oriel` CLI binary (includes `oriel mcp` subcommand) + MCP server container/package |
+| 8 | `oriel-agent` | Backend Master | Rust + `rmcp` (official MCP SDK, `stdio`) + `clap` + `rustls` + `oriel-agent-proto` | Static `oriel` CLI binary (includes `oriel mcp`) |
 
 > **Why `oriel-apple` combines iOS and macOS Safari:** Apple requires iOS Safari Web Extensions to ship inside an iOS app bundle and share App Group storage + Keychain access groups with `ASCredentialProviderViewController`. Merging iOS and the macOS Safari container in `oriel-apple` prevents duplicating Swift Keychain/LocalAuthentication/UniFFI glue while keeping Android (`oriel-mobile-android`) and Desktop (`oriel-desktop`) cleanly separated.
 
@@ -87,9 +87,9 @@ Oriel strictly avoids a monorepo. Every independently releasable product or shar
 - **Android (`oriel-mobile-android`, primary mobile target):** `minSdk 29`, `targetSdk 36`, Kotlin 2.x, Jetpack Compose + Material 3, Hilt, Coroutines/Flow, `oriel-core-android` AAR (Rust UniFFI + `oriel-store` SQLCipher — zero Room DB), StrongBox/TEE Keystore + `BiometricPrompt`, `AutofillService`, `CredentialProviderService` (API 34+ Passkeys & Passwords), WorkManager + UnifiedPush/FCM, CameraX + ML Kit (Play) / ZXing (F-Droid).
 - **Apple (`oriel-apple`):** Swift 6, SwiftUI (iOS 17+ / macOS 14+), `OrielCore.xcframework` (UniFFI + `oriel-store` SQLCipher), `ASCredentialProviderViewController` (`<= 40 MB` memory budget, `hmac_domain_index` O(1) queries, KDF cap `<= 48 MiB`), `ASCredentialIdentityStore`, multiplatform Safari Web Extension container pulling pinned `oriel-extension` Safari zip.
 
-### 2.7 `oriel-agent` (Zero-Exposure Blind Secret CLI & MCP Server)
-- **Language & SDK:** Rust + `rmcp` (official MCP SDK: `stdio` + `streamable-http`), `clap` CLI, `tokio`, `reqwest`/`rustls`, `aho-corasick`, `oriel-core` (`oriel-domain` + `oriel-ipc-proto`).
-- **Core Mechanisms:** Opaque secret handles (`pk_ref:<ulid>`), blind secret generator, domain-bound Blind HTTP Proxy (strict eTLD+1/host allowlist + redirect re-check + SSRF IP blocklist + streaming multi-encoding redactor), allowlisted Blind Subprocess Runner (`oriel run`), Blind Browser Fill client (via `oriel-desktop` IPC → `oriel-nm-host` → `oriel-extension`), signed capability grants, desktop HITL approval, immutable audit log.
+### 2.7 `oriel-agent` (CLI & MCP Server for the Machine of an Agent)
+- **Language & SDK:** Rust + `rmcp` (official MCP SDK, `stdio`), `clap`, `tokio`, `rustls`, `oriel-core` (`oriel-agent-proto`).
+- **Role:** Holds no secret. `oriel link` pairs the machine, `oriel run` gives any program placeholders and a private proxy, `oriel mcp` lets an agent find logins and ask for access. The holder in `oriel-desktop` swaps in the secret and calls the website; `oriel-server` relays ciphertext between both.
 
 ---
 

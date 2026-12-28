@@ -8,8 +8,8 @@ This repository (`oriel-project`) is the **central OpenSpec planning, architectu
 
 | Role | Provider / Model ID | Owns | Delegates Implementation To |
 |---|---|---|---|
-| **Backend Master** | `antigravity/gemini-4-neon` | `oriel-core`, `oriel-server`, `oriel-agent` (core/proxy/CLI/MCP), cross-repo crypto & protocol contracts | `pi/fireworks/accounts/fireworks/routers/deepseek-flash-latest` |
-| **Frontend Master** | `claudeAgent/claude-opus-5-5` | `oriel-design`, `oriel-extension`, `oriel-desktop`, `oriel-mobile-android`, `oriel-apple`, `oriel-agent` browser fill bridge, UX & design tokens | `acpRegistry_mistral_vibe/deepseek-v4-1-flash-1017` and `pi/fireworks/accounts/fireworks/routers/deepseek-flash-latest` |
+| **Backend Master** | `antigravity/gemini-4-neon` | `oriel-core`, `oriel-server`, `oriel-agent` (core/proxy/CLI/MCP), cross-repo crypto & protocol contracts | `pi/fireworks/accounts/fireworks/models/deepseek-v4p1-flash-1214` |
+| **Frontend Master** | `claudeAgent/claude-opus-5-6` | `oriel-design`, `oriel-extension`, `oriel-desktop`, `oriel-mobile-android`, `oriel-apple`, `oriel-agent` browser fill bridge, UX & design tokens | `acpRegistry_mistral_vibe/deepseek-v4-1-flash-1017` and `pi/fireworks/accounts/fireworks/models/deepseek-v4p1-flash-1214` |
 
 ### Delegation Split Guidelines
 - **Backend Implementer (`pi/fireworks/accounts/fireworks/routers/deepseek-flash-latest`)**: Bounded Rust modules, DTOs, SQL migrations, CRUD route handlers, Bitwarden field mappers, unit/integration test suites, CLI subcommands, Docker/CI boilerplate.
@@ -40,7 +40,7 @@ This repository (`oriel-project`) is the **central OpenSpec planning, architectu
 4. **`p4-browser-extension`** (`oriel-extension`) — Chromium/Firefox/Safari MV3 extension with zero-lag SolidJS/vanilla-TS architecture, **Flawless Autofill Engine**, Passkeys, clickjacking defenses, 150-fixture CI gate, Native Messaging & `agent/fill` hook.
 5. **`p5-desktop-app-gpui`** (`oriel-desktop`) — Native Rust GPUI augmented vault app, Quick Launcher, OS biometrics/keyring, `oriel-nm-host`, SSH agent, Vault Health, Bitwarden importer, Agent approval UI.
 6. **`p6-mobile-apps`** (`oriel-mobile-android` primary + `oriel-apple` iOS/Safari) — Native Kotlin/Compose & Swift/SwiftUI over UniFFI + `oriel-store`, OS Autofill & Passkey Credential Providers (<40 MB iOS memory cap).
-7. **`p7-agent-blind-secrets`** (`oriel-agent`) — Rust CLI + `rmcp` MCP Server implementing Zero-Exposure Blind Secrets (opaque handles, blind secret generation, domain-bound blind HTTP proxy with streaming redaction, allowlisted blind exec, blind browser fill).
+7. **`p7-agent-blind-secrets`** (`oriel-agent` + holder in `oriel-desktop` + relay in `oriel-server`) — Agents use logins without a secret on their machine: placeholders there, the request made by the user's own device, approval on desktop and phone, SSH signing at the holder, `oriel run` and `oriel mcp`.
 
 ---
 

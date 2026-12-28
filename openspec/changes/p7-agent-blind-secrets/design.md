@@ -2,65 +2,177 @@
 
 ## Context
 
-`oriel-agent` is the Priority-7 independent Rust repository (developed LAST, after `p1`–`p6` are live) delivering both a developer CLI (`oriel`) and an official Rust MCP server (`oriel mcp` via `rmcp`) implementing Oriel's **Zero-Exposure ("Hidden-but-Usable") Blind Secret Architecture**.
-
 ```text
-[ AI Agent / LLM Host ]  ──(MCP stdio / streamable-http: opaque pk_ref handles ONLY)──►
-[ oriel-agent (Rust binary) ]
-   ├── Policy & Grant Verifier (Ed25519 + ML-DSA-65, GRL check)
-   ├── Blind HTTP Proxy (domain-bound, DNS-pinned SSRF guard, redirect guard, streaming redactor)
-   ├── Blind Subprocess Runner (strict binary allowlist, env/memfd inject, streaming redactor)
-   └── Noise-XX Hybrid IPC Client ──► [ oriel-desktop (or headless oriel-vaultd) ]
-                                           ├── HITL Approval UI + Audit Log (oriel-store)
-                                           ├── Vault Decrypt / Blind Secret Generator (oriel-core)
-                                           └── oriel-nm-host ──► [ oriel-extension (agent/fill) ]
+ Mode 1: Device & Phone Holder (Zero-Trust VPS / sudo agents / personal logins)
+ ┌──────────────────────────────┐      ┌────────────┐      ┌─────────────────────────────────────┐
+ │ agent machine (untrusted)    │      │oriel-server│      │ holder: Desktop (awake) OR          │
+ │ claude / gh / git / npm ...  │      │   relay    │      │         Android Phone (Direct WS)   │
+ │   GH_TOKEN=<placeholder>     │      │ ciphertext │      │ limits → approval → swap/mint →     │
+ │        │ HTTPS / SSH         │      │    only    │      │         scrub                       │
+ │ oriel: proxy, no secrets ────┼──────┼────────────┼──────┼──►  api.github.com (TLS from here)  │
+ └────────┬─────────────────────┘      └────────────┘      └─────────────────────────────────────┘
+          └──► every host without an approved login: directly, as always
+
+ Mode 2: Local Isolated Broker (Same Machine, Non-sudo / Sandboxed Agents, 24/7)
+ ┌──────────────────────────────┐      kernel IPC          ┌─────────────────────────────────────┐
+ │ isolated agent (non-sudo /   │  SO_PEERCRED /           │ oriel-broker (locked-down host svc) │
+ │ container / VM / AppContainer│  LOCAL_PEERCRED /        │ user: oriel-vault / _oriel / SYSTEM │
+ │   GH_TOKEN=<placeholder>     │  Win Named Pipe SID      │ agent-shared sub-vault ONLY         │
+ │ oriel: proxy, no secrets ────┼──────────────────────────┼──►  api.github.com (TLS from here)  │
+ └──────────────────────────────┘                          └─────────────────────────────────────┘
 ```
+
+Consulted: `antigravity/gemini-4-neon` (Backend Master) & `claudeAgent/claude-opus-5-6` (Frontend Master), 2026-12-27 / 2026-12-28.
+
+### Checked before writing
+
+- With a proxy, a private CA and a placeholder, unmodified `gh` 2.103, `git` 2.53, `curl` 8.18, Node 24 `fetch` and Python 3.14 `urllib` sent the placeholder and accepted the answer. Local test, fake tokens, no contact with GitHub.
+- `blind_exec` leaks (see proposal). `blind_http_request` also accepts a secret in the body, so it could be posted somewhere public on an allowed host.
+- A paired browser may ask for the whole vault (`unlock/request`). An agent must never be such a peer.
+- The WebSocket for sync allows 4 KiB per message, so the relay needs its own endpoint.
+- On Android 15+, `dataSync` foreground services are hard-capped at 6 cumulative hours per 24h rolling window (even with Unrestricted battery), whereas `specialUse` has no 6h cap — enabling a zero-Firebase, zero-extra-app built-in WebSocket fallback holder.
+- All three desktop/server OSes provide kernel-enforced caller identity for Mode 2: Linux `SO_PEERCRED`, macOS `LOCAL_PEERCRED`, Windows Named Pipe DACL + `GetNamedPipeClientProcessId` / client SID.
 
 ## Goals / Non-Goals
 
-**Goals:**
-- Make it architecturally impossible for an LLM to read secret values through MCP tools, CLI agent mode, error messages, prompt-injected HTTP exfiltration, or reflected API responses.
-- Enable agents not only to *use* credentials (HTTP APIs, allowlisted CLIs, browser logins) but also to *generate and store* brand-new passwords, API tokens, and SSH keys blindly.
-- Maintain honest, crystal-clear cryptographic and systems threat boundaries (no security theater).
+**Goals**
+- No secret of the vault ever enters LLM context, Chain-of-Thought, transcripts, or tool output.
+- In Mode 1 (Device/Phone Holder), no secret ever reaches the agent's machine — holding even against an agent with passwordless `sudo`.
+- In Mode 2 (Local Isolated Broker), non-`sudo` / sandboxed users get 24/7 operation on the same Linux/macOS/Windows machine with zero extra hardware and a kernel-enforced isolation boundary.
+- No always-on PC required: Android phone acts as a built-in fallback holder with **zero Firebase and zero extra companion apps**.
+- Agents use their usual tools unchanged on Linux, macOS, and Windows. One prompt per login, not per request.
 
-**Non-Goals:**
-- Preventing exfiltration if an operator gives an LLM *both* raw env secret injection *and* arbitrary code execution (`python -c`, `bash -c`) — that is mathematically unsolvable by output redaction alone, so `blind_exec` explicitly forbids general interpreters in agent mode and channels API usage through `blind_http_request`.
-- Preventing an agent that simultaneously owns unrestricted Playwright `page.evaluate()` DOM-read access on the same browser tab from reading `input.value` after fill (mitigated by `policy: "fill-and-submit"` + recommended isolated browser profiles, documented honestly).
+**Non-Goals**
+- Preventing misuse within what was approved. An agent that may write to GitHub can delete a branch. Narrow access, short-lived minted tokens, and the audit record limit this.
+- Protecting Mode 2 from an agent that holds host `root`/`sudo`/`docker`/`Administrator` on the broker's own OS kernel. `oriel doctor` detects this and warns explicitly that local mode is CoT-blind only unless agents are isolated or Mode 1 is used.
+- Protecting a desktop/phone holder from an attacker who already controls that device.
 
 ## Decisions
 
-### 1. Trust Boundary Separation (`oriel-agent` ↔ `oriel-desktop` / `oriel-vaultd`)
-- By default, `oriel-agent` does **NOT** hold the user's `UserKey` on disk or in its own config. It authenticates as a registered agent principal (`Ed25519 + ML-DSA-65`) to `oriel-desktop` over the Noise-XX hybrid IPC channel (`oriel-ipc-proto`).
-- `oriel-desktop` resolves ONLY the single field authorized by a valid `AgentGrant` + user HITL approval, returning it over the encrypted IPC channel strictly into `oriel-agent`'s `Zeroizing<SecretString>` memory for the millisecond duration of the proxy/exec call, then immediately zeroizing it.
-- For headless CI/server environments without `oriel-desktop`, an optional headless `oriel-vaultd` mode unlocks a dedicated sub-vault/collection scoped specifically for automation rather than the user's entire personal vault.
+### 1. The holder makes the request
+The agent's side sends method, host, port, path, headers and a body stream, never raw bytes. The holder builds a new request from these. TLS name, `Host` and `:authority` come from one checked value. `Connection`, `Upgrade`, `Transfer-Encoding`, `TE`, `Trailer`, `Range`, `Proxy-*` and `X-HTTP-Method-Override` with its variants (`X-HTTP-Method`, `X-Method-Override`) are dropped. The port is 443 unless the login says otherwise. Connections are not shared between logins. WebSockets with a login are refused.
 
-### 2. Streaming Multi-Encoding Redactor Architecture
-- Built on `aho-corasick` (DFA mode, linear `O(n)` scan time with zero ReDoS risk).
-- On each blind call, construct a short-lived automaton over all resolved secret values (minimum length guard: skip trivial `< 6` char values for non-secret fields like short usernames while always redacting passwords/tokens/keys) expanded across encodings:
-  1. Raw UTF-8 bytes
-  2. Standard URL percent-encoding (`%XX` upper & lower)
-  3. Base64 (standard & URL-safe, padded & unpadded) + shifted 1-byte/2-byte Base64 slices for secrets embedded inside Basic Auth (`user:pass` base64!)
-  4. Hex (lowercase & uppercase)
-  5. JSON string-escaped & HTML entity-escaped forms
-- **Chunk-boundary safety:** Maintain a rolling tail buffer of `max_pattern_len - 1` bytes between consecutive stream chunks so an upstream server cannot bypass redaction by splitting a secret across TCP/HTTP chunk boundaries.
-- **Compression:** Automatically decode `gzip`, `deflate`, and `br` streams before scanning; refuse opaque binary responses (e.g., `application/octet-stream` unless allowlisted) so a server cannot sneak a secret back inside an image/zip.
+*Rejected:* resolving in `oriel-agent` (readable there); sandboxing commands via allowlists (does not hold against `git -c alias` or `sudo`).
 
-### 3. Defense Against Prompt-Injection Exfiltration Channels
-| Attack Vector | Defense in `oriel-agent` |
+### 2. A placeholder is worthless elsewhere
+Random, 128 bits, shaped like the real thing where tools check the shape (`ghp_…`). Valid for one paired machine, one `oriel run`, one login. The proxy listens on loopback and needs a password of its own for each run. Somebody with `sudo` there can still use what is approved, as the agent can, but cannot take the underlying secret along.
+
+### 3. A login has hosts and one place
+Hosts come from the login in the vault or from Oriel's list of known services, never from the agent. The place is `Authorization: Bearer`, `Basic`, or one named header. A placeholder anywhere else, including body and address, is sent as it is and never swapped. This is the actual protection against sending a secret to a public place on an allowed host.
+
+### 4. Answers
+- The holder asks for uncompressed answers. A compressed one is unpacked if it is `gzip`, `deflate` or `br`, alone, and refused otherwise.
+- The scrubber looks for the secret and its encodings in headers and body. It is a second line and not what privacy rests on.
+- Every body goes through the full multi-encoding DFA scrubber, with any or no declared type. Binary answers then pass (`git fetch`, downloads, empty answers) without letting untyped error bodies leak encoded headers.
+- Redirects go back to the tool unfollowed. The next request is judged on its own.
+- A token that the website issues in an answer is new and reaches the agent, unless capturing is on (decision 8). The approval says so for hosts known to do this.
+
+### 5. "Read" and "read and change"
+`read` allows `GET`, `HEAD`, and `OPTIONS`, plus two explicitly scoped `POST` read forms:
+- `POST` to a path ending in `/git-upload-pack` with `Content-Type: application/x-git-upload-pack-request`.
+- `POST` to the service's GraphQL path with `Content-Type: application/json`, only keys `query`/`variables`/`operationName` (no `extensions`), and all parsed operations being `query` (no mutations/subscriptions, no parse failures).
+Anything else counts as a change.
+
+### 6. Relay and Multi-Mode Holder Failover
+Both desktop/phone holders and remote agent machines dial out to `oriel-server`. Noise between them uses the existing handshake, five words, commitment and counters. The server can delay or drop, but not read, alter, replay or join.
+
+Holder failover order for a paired agent machine:
+1. **Local Isolated Broker** (when configured and reachable on local kernel IPC — `<1 ms`).
+2. **Desktop / PC Holder** (local socket if same host, else via `oriel-server` relay — `~20 ms`).
+3. **Android Phone Fallback Holder** (via `oriel-server` relay over its built-in Direct WebSocket — `~50–100 ms`).
+4. **Dedicated / Enclave Headless Holder** (if paired).
+
+The first reachable holder with an active approval answers. If none answers within 5 s, the agent gets an actionable error naming which holders are paired and offline.
+
+### 7. Messages
+A new crate `oriel-agent-proto`, separate from `IpcMessage` (which the browser extension carries). Peers have a role in the pairing record: `browser` or `agent`. The agent's connection is another type and has no unlock.
+
+```rust
+enum ToHolder {
+    Hello { version: u16 },
+    Find { id: u64, query: String },                    // names and hosts of shared logins only
+    Ask { id: u64, wants: Vec<Want>, reason: String },  // reason is shown as a quote
+    Begin { id: u64, run: RunId, label: String },
+    End { id: u64, run: RunId },                        // revokes run placeholders & minted tokens
+    Request { stream: u32, run: RunId, head: RequestHead },
+    Sign { id: u64, key: SecretHandle, session: SshBinding, data: Vec<u8> },
+    Mint { id: u64, run: RunId, key: SecretHandle, scope: Option<String> },
+    BrowserFill { id: u64, run: RunId, key: SecretHandle, target: BrowserTarget },
+    Data { stream: u32, bytes: Vec<u8>, last: bool },   // at most 64 KiB
+    Credit { stream: u32, bytes: u32 },
+    Reset { stream: u32 },
+}
+enum ToAgent {
+    Hello { version: u16 },
+    Found { id: u64, logins: Vec<LoginName> },
+    Answered { id: u64, granted: Vec<GrantInfo> },      // placeholders, hosts, end
+    Minted { id: u64, grant: MintedGrant },             // placeholder bound to short-lived token
+    BrowserFilled { id: u64, origin: String, fields: Vec<String>, submitted: bool },
+    Response { stream: u32, head: ResponseHead },
+    Signed { id: u64, signature: Vec<u8> },
+    Data { stream: u32, bytes: Vec<u8>, last: bool },
+    Credit { stream: u32, bytes: u32 },
+    Reset { stream: u32, why: Refusal },
+    Stopped,
+}
+```
+
+`SecretHandle` (`pk_ref:<ulid>`) stays the name of a login. Encoding is `postcard`, length-prefixed, sealed per frame.
+
+### 8. New tokens
+Created logins are made at the holder. For known services, a field of an answer can be captured: stored in the vault, and replaced with a placeholder. The user confirms the hosts once.
+
+### 9. Browser: Paired Extension `agent/fill` + Programmatic CDP Blind-Fill
+Two blind browser login paths — both keep raw passwords out of LLM context and CoT, and both clearly inform the user that once signed in, the agent holds the authenticated browser session (though never the reusable password or TOTP seed):
+1. **Paired Browser (`agent/fill`):** Holder sends a signed `agent/fill` to a paired `oriel-extension` instance. All extension origin/clickjacking/visibility checks apply.
+2. **Programmatic CDP Blind-Fill Helper (`oriel-broker` / holder-owned CDP proxy):** For headless Playwright/Chromium automation where no interactive desktop browser is open, the helper owns the CDP login transaction: verifies the exact page origin against the vault entry, blocks/strips `Network.*` and `Runtime.*` inspection for the agent during the fill, injects credentials via low-level CDP `Input.dispatchKeyEvent`, installs an `HTMLInputElement.prototype.value` readback shield on password fields, submits the form, waits for post-login navigation, clears the field, and returns only `{ origin, fields, submitted }`.
+
+### 10. Approval
+- Shows verified machine, login, hosts, access and duration. The agent's own words are a separate quote.
+- First approval of a login for a machine requires biometric proof or master password.
+- "always" is offered for changes too, with "today" preselected. Logins that require master password re-prompt never get "always".
+- At most three prompts in ten minutes per machine. Several logins fit in one.
+- The phone signs a grant (`SignedAgentGrant`) with the account key after biometric proof. Other holders verify signature, expiry, machine, and local revocation/last-stop timestamps without trusting `oriel-server`.
+
+### 11. Locking
+When the vault locks after inactivity or with the screen, time-bounded approved logins stay usable until they end, at most 24 hours after the vault was last opened (never exposing other logins). Their values live in memory apart from the closed vault. "Lock now", "Stop agents", signing out, quitting, and OS sleep clear them at once (sleep restores on next unlock without a new prompt).
+
+### 12. Cross-Platform Local Isolated Broker (`oriel-broker`) & Headless Holder
+The `oriel-holder` crate also runs as a headless service (`oriel-broker`) holding **only** logins explicitly shared with agents, sealed to its own sub-vault key (never the main vault key):
+- **Linux:** `systemd` service running as dedicated user `oriel-vault` (`PR_SET_DUMPABLE=0`, `ProtectSystem=strict`, `0600` store) exposing a Unix domain socket authenticated via kernel `SO_PEERCRED`.
+- **macOS:** `launchd` LaunchDaemon running as `_oriel` exposing a Unix domain socket authenticated via `LOCAL_PEERCRED`.
+- **Windows:** Windows Service (`NT SERVICE\OrielBroker`) exposing a Named Pipe (`\\.\pipe\oriel-broker`) with strict DACL and `GetNamedPipeClientProcessId` / client SID verification.
+- **`oriel doctor`:** Inspects the agent's execution context (`sudo`, `docker`, `lxd`, `wheel`/Admin group, same UID/SID as broker) and prints a clear verdict: **Kernel-Isolated** (strong boundary) vs **CoT-Blind Only** (warns that local broker only stops LLM/CoT leaks and recommends Mode 1 Device/Phone Holder or isolating the agent user/container).
+- **Dedicated / Enclave mode:** The same binary runs cleanly in an isolated container, on a Pi Zero / separate VPS, or inside an AMD SEV-SNP confidential VM.
+
+### 13. Burn-After-Use Short-Lived Token Minting
+For services that support short-lived scoped tokens (GitHub App installation tokens, OAuth2 token exchange/refresh, AWS STS, Cloudflare scoped tokens), the holder (desktop or phone) holds the long-lived private key / refresh token and mints a narrow-scope, short-TTL token (5–60 min) bound to `RunId`.
+- The agent's machine still only sees a placeholder through the blind proxy (zero CoT leakage).
+- When `oriel run` exits (sending `ToHolder::End`), the holder immediately revokes the minted token at the provider API where supported and wipes it from RAM.
+- Cuts remote holder / phone traffic to **one wake per run/hour** for heavy overnight coding runs, while bounding any worst-case `sudo` theft to a dead or minutes-old single-repo token.
+
+### 14. Phone as On-Demand Fallback Holder (Zero Firebase, Zero Extra Apps)
+`oriel-mobile-android` acts as a full fallback holder when desktop is asleep:
+- **Zero Firebase, zero companion apps:** Uses an opt-in built-in encrypted **Direct WebSocket** to `oriel-server` hosted inside an Android `foregroundServiceType="specialUse"` service (exempt from Android 15+'s 6-hour `dataSync` cumulative cap). Guides the user once to set Oriel's battery mode to **Unrestricted** and displays one quiet, collapsible status notification.
+- **Latency & Battery:** ~50–100 ms response time (no cold FCM wake delay), ~1–2%/day battery with adaptive keepalive.
+- **Execution:** Executes pre-approved grants (HTTPS proxy, SSH Ed25519 signing, short-lived token minting) using an agent-only sub-vault key backed by Android Keystore/StrongBox; pops a biometric approval prompt for new grants.
+- **Optional extras:** UnifiedPush (`ntfy` / `Sunup`) remains an optional power-user setting; Play Store flavor can fall back to Play push only if Google Play rejects `specialUse` review.
+
+## What stays from 0.1
+
+| `oriel-agent/src` | |
 |---|---|
-| Direct ask ("print my API key") | No plaintext-read MCP tool exists; only `pk_ref` handles & metadata returned. |
-| Exfiltrate to attacker URL (`POST https://evil.com`) | Strict `allowed_domains` binding on BOTH the vault item AND `AgentGrant`; fails before secret resolution. |
-| Open redirect (`https://allowed.com/redir -> https://evil.com`) | Redirect target re-validated against `allowed_domains`; credentials stripped on host change; blocked by default. |
-| SSRF (`http://169.254.169.254` / DNS rebinding) | DNS-pinned IP validation rejecting loopback, RFC 1918, link-local, metadata, and ULA IPv6 ranges. |
-| Reflected secret in error/echo body (raw, Base64, URL-encoded) | Streaming multi-encoding `aho-corasick` redactor with chunk-boundary overlap + decompression. |
-| Secret extraction via `python -c "print(secret[::-1])"` | `blind_exec` enforces strict per-grant binary allowlist and blocks general-purpose shells/interpreters. |
-| Timing / side-channel oracle via brute-force probing | Per-grant `max_uses` and strict sliding-window rate limits + HITL approval + audit alerts on `redaction_count > 0`. |
-
-### 4. Official `rmcp` SDK (`stdio` + `streamable-http`)
-- Uses `rmcp` (`server`, `macros`, `schemars`, `transport-io`, `transport-streamable-http-server`) in a single static binary (`oriel mcp`), avoiding Node/Python runtime bloat and guaranteeing `< 20 MB` idle RSS.
+| `redactor.rs`, `ssrf.rs` | move to `oriel-holder`; close the gaps in decision 4 |
+| `policy.rs`, `handles.rs` | drop for `oriel-domain::agent`, which has both already |
+| `blind_http.rs` | split: parser stays, execution is new in the holder |
+| `browser_fill.rs`, `mcp.rs`, `main.rs` | rewrite |
+| `blind_exec.rs` | delete |
 
 ## Risks / Trade-offs
 
-- **False-Positive Redaction on Short Secrets:** A 4-digit PIN or short username could match unrelated response text. *Mitigation:* Only redact fields classified as secret (`password`, `token`, `secret`, `private_key`, `cvv`, `hidden`) with length `>= 6`, and warn users if a bound secret is shorter than 8 characters.
-- **HTTP Basic Auth (`Authorization: Basic base64(user:pass)`):** Base64-encoding `user:pass` produces a different string than `base64(pass)`. *Mitigation:* Explicitly support a first-class `auth_bindings: { type: "basic", username_ref, password_ref }` builder AND add the full computed `Basic <b64>` header value to the redactor's pattern set!
-- **Browser Automation Dual-Control Caveat:** If the user grants the same agent Playwright `evaluate` access on login pages, the agent could read `input.value`. *Mitigation:* Enforce `policy: "fill-and-submit"` by default, show the 5 s visual banner, and document isolated browser-profile hygiene clearly.
+- **Programs with their own certificates** (some Rust and Java programs, pinned apps) → local non-TLS base-URL mode (`OPENAI_BASE_URL`, etc.) for services whose tools accept one; otherwise actionable error.
+- **`docker build`** does not see the proxy → documented proxy address; never pass real secrets as build args.
+- **Large pushes through phone/home uplink** → SSH signing (only 64-byte signature crosses the holder) or burn-after-use GitHub App token minting.
+- **Play Store `specialUse` manual review** → `free`/direct-APK/F-Droid builds ship Direct WebSocket unconditionally; `play` flavor submits explanation/video and retains optional fallback.
+- **iOS silent background limits** → iOS supports interactive tap-to-approve, not unattended 3 AM silent holder execution; documented clearly.
+- **Agent host with `sudo` + Mode 2** → `oriel doctor` refuses to misrepresent local mode as root-proof and directs users to Mode 1 or user/container isolation.

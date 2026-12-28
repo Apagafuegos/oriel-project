@@ -15,7 +15,7 @@ flowchart TD
     P5["Phase 5: oriel-desktop\n(Native GPUI App + Quick Launcher + NM Host + SSH Agent)"]
     P6A["Phase 6a: oriel-mobile-android\n(Kotlin/Compose + AutofillService + Passkeys)"]
     P6B["Phase 6b: oriel-apple\n(iOS/macOS CredentialProvider + Safari Container)"]
-    P7["Phase 7: oriel-agent\n(Blind Secret MCP Server + CLI + Browser Fill Bridge)"]
+    P7["Phase 7: oriel-agent\n(Agents use logins, secrets stay with the user)"]
 
     P1 --> P2
     P1 --> P3
@@ -99,12 +99,13 @@ flowchart TD
   - **M6b.1:** `oriel-apple` Xcode workspace (`PKApp`, `PKCredentialProvider` under `<= 40 MB` RAM budget with `hmac_domain_index` & KDF cap `<= 48 MiB`, `PKSafariExtension` pulling pinned `oriel-extension` Safari bundle).
 - **Exit Gate:** Android warm startup `< 400 ms`, verified Autofill + Passkey sign-in across Chrome/Firefox/native apps on real Android hardware; iOS extension XCTest memory gate `<= 40 MB`.
 
-### Phase 7 — Agent Integration: Zero-Exposure Blind Secrets (`p7-agent-blind-secrets` → `oriel-agent`) **[DEVELOPED LAST]**
-- **Owner:** Backend Master (core proxy, CLI, MCP, redactor, capability engine) + Frontend Master (`agent/fill` browser bridge & desktop approval UI).
+### Phase 7 — Agents (`p7-agent-blind-secrets` → `oriel-agent`, `oriel-desktop`, `oriel-server`, `oriel-mobile-android`)
+- **Owner:** Backend Master (`antigravity/gemini-4-neon`) + Frontend Master (`claudeAgent/claude-opus-5-6`) + Worker (`pi/fireworks/accounts/fireworks/models/deepseek-v4p1-flash-1214`).
+- **Principle:** One blind agent client (`oriel`) across Linux/macOS/Windows; secrets never enter LLM context/CoT. Multi-mode `oriel-holder`: Desktop + zero-Firebase Android Direct WebSocket fallback for personal/`sudo` setups, and cross-platform Local Isolated Broker (`oriel-broker`) for non-`sudo`/sandboxed setups.
 - **Milestones:**
-  - **M7.1:** `oriel` CLI + `rmcp` MCP server (`stdio` + `streamable-http`) + authenticated Noise-XX hybrid IPC to `oriel-desktop` (or headless vault daemon with agent principal key).
-  - **M7.2:** Opaque Secret Handles (`pk_ref:*`) + Blind Secret Generation (`generate_and_store_secret` — creates & stores in vault, returns handle only).
-  - **M7.3:** Domain-Bound Blind HTTP Proxy (`blind_http_request`) — strict eTLD+1/host allowlist, SSRF private-IP block, redirect host re-verification, Streaming Multi-Encoding Redactor (raw/URL/Base64/Base64URL/hex/JSON-escaped + chunk-boundary overlap).
-  - **M7.4:** Allowlisted Blind Subprocess Runner (`oriel run` / MCP `blind_exec` with explicit binary allowlist & stdout/stderr redaction) + Blind Browser Fill (`browser_fill_credential` via `oriel-desktop` → `oriel-extension`).
-  - **M7.5:** Capability policy engine, desktop HITL approval prompts, immutable audit trail synced to `oriel-server`, and adversarial prompt-injection red-team test suite.
-- **Exit Gate:** Red-team suite proves 0% secret leakage across direct echo, URL/Base64/hex reflection, chunked transfer splits, open-redirect SSRF exfiltration attempts, and prompt-injected cross-domain browser fills.
+  - **M7.1:** `oriel link` and `oriel run` over HTTPS through Desktop Holder + blind relay, approval on desktop, Agents page, audit record, `oriel mcp`.
+  - **M7.2:** SSH signing at the holder (Unix socket + Windows Named Pipe), Android Phone Fallback Holder (built-in Direct WebSocket `specialUse` FGS, zero Firebase, zero extra apps), multi-holder failover.
+  - **M7.3:** Cross-platform Local Isolated Broker (`oriel-broker` via `SO_PEERCRED`/`LOCAL_PEERCRED`/Windows Named Pipe SID) + `oriel doctor` privilege audit + headless/enclave holder.
+  - **M7.4:** Agent-created logins, captured tokens, and burn-after-use short-lived token minting (GitHub App / OAuth2 / auto-revoke on run exit).
+  - **M7.5:** Paired browser `agent/fill` + Programmatic CDP Blind-Fill Helper.
+- **Exit Gate:** With `sudo` on the agent's machine (Mode 1) or as an isolated local user (Mode 2), a hostile relay and a hostile website, the secret is found in no memory, file, environment, output, LLM context, or traffic of the agent, and no request exceeds its approval.

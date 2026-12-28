@@ -27,7 +27,7 @@ A self-hosted, zero-knowledge, post-quantum, feature-complete replacement for Bi
 | **P4** | [`p4-browser-extension`](openspec/changes/p4-browser-extension/proposal.md) | `oriel-extension` | Frontend Master | Chromium/Firefox/Safari MV3 extension, zero-lag SolidJS + vanilla TS architecture, **Flawless Autofill Engine**, Passkeys, clickjacking defenses, 150-fixture CI gate, Native Messaging & `agent/fill` hook |
 | **P5** | [`p5-desktop-app-gpui`](openspec/changes/p5-desktop-app-gpui/proposal.md) | `oriel-desktop` | Frontend Master | Native Rust + GPUI desktop app, Quick Launcher, OS biometrics/keyring, `oriel-nm-host`, SSH agent, Vault Health, Bitwarden importer, Agent approval UI |
 | **P6** | [`p6-mobile-apps`](openspec/changes/p6-mobile-apps/proposal.md) | `oriel-mobile-android`, `oriel-apple` | Frontend Master | Android-first Kotlin/Compose + iOS/macOS Swift/SwiftUI over UniFFI + `oriel-store`, OS Autofill & Passkey Credential Providers (<40 MB iOS memory cap), Safari container |
-| **P7** | [`p7-agent-blind-secrets`](openspec/changes/p7-agent-blind-secrets/proposal.md) | `oriel-agent` | Shared (Backend + Frontend) | Rust CLI + `rmcp` MCP server: opaque secret handles (`pk_ref`), blind secret generation, domain-bound Blind HTTP Proxy + streaming redactor, allowlisted blind exec, blind browser fill |
+| **P7** | [`p7-agent-blind-secrets`](openspec/changes/p7-agent-blind-secrets/proposal.md) | `oriel-agent` | Shared (Backend + Frontend) | Agents use logins without a secret on their machine: `oriel run` and `oriel mcp` with placeholders, requests made by the user's own device, approval on desktop and phone, SSH signing |
 
 ---
 
