@@ -2,33 +2,58 @@
 
 ## Why
 
-AI coding agents and autonomous workflows increasingly need to authenticate against APIs, Git remotes, cloud providers, databases, and web apps — and even provision new credentials or rotate passwords. Standard MCP servers and CLI tools either leak plaintext secrets into `.mcp.json`/environment files or pass raw tokens into the LLM context window, exposing every credential to prompt injection, provider telemetry, and chat-history exfiltration. Oriel (`oriel`) needs a **Zero-Exposure ("Hidden-but-Usable") Blind Secret Protocol** so agents can discover, generate, and *use* credentials while making it architecturally impossible for the LLM to read the secret value.
+AI agents need to use logins: push to GitHub, call an API, sign in to a web dashboard, deploy. Today that means either returning raw secrets to an LLM (leaking into context, Chain-of-Thought, transcripts, and provider logs) or placing real tokens on the agent's machine (where a prompt-injected agent with shell or `sudo` can read them).
+
+The first version of this plan kept secrets out of the conversation but resolved them inside `oriel-agent` on the agent's host. Reviewed on 2026-12-27 with a dummy secret, the existing `blind_exec` runner printed the secret in full with only `git` allowed, once through `git -c alias.x='!…'` and once through another program named `git`. Meanwhile, relying *only* on a personal laptop/PC forces a user's computer to stay awake 24/7 for overnight server agents.
 
 ## What Changes
 
-Introduce the **`oriel-agent`** repository (Priority 7 — developed LAST after `p1`–`p6` are complete; scaffolding already prepared in `p1`, `p2`, `p4`, and `p5`), owned jointly by Backend Master (`antigravity/gemini-4-neon` for core proxy/CLI/MCP/redactor/policy) and Frontend Master (`claudeAgent/claude-opus-5-5` for the browser blind-fill bridge & desktop approval UX):
-- Single Rust binary (`oriel` CLI + `oriel mcp` MCP server built on the official `rmcp` SDK supporting `stdio` and `streamable-http` transports) communicating over Noise-XX hybrid IPC (`oriel-ipc-proto`) with `oriel-desktop` (or a dedicated headless agent-vault daemon).
-- **Opaque Secret Handles (`pk_ref:<ulid>`)**: Agents list/search vault metadata and receive opaque handles only; no tool or CLI command in agent mode ever prints plaintext secrets.
-- **Blind Secret Generation (`generate_and_store_secret`)**: Agents generate strong passwords, API tokens, or SSH keypairs inside the trusted vault boundary, bind them to explicit domains/labels, and receive only the `pk_ref` handle (plus public key for SSH).
-- **Domain-Bound Blind HTTP Proxy (`blind_http_request`)**: Resolves `{{pk_ref:<id>:<field>}}` placeholders strictly inside trusted Rust memory ONLY if the target URL matches the secret's bound host/eTLD+1 allowlist (blocking SSRF and open-redirect exfiltration), executes the request, and scrubs any reflected secret (raw, URL-encoded, Base64, Base64URL, hex, JSON-escaped, across chunk boundaries) before returning the response.
-- **Allowlisted Blind Subprocess Runner (`oriel run` / MCP `blind_exec`)**: Injects secrets via env var or sealed `memfd`/tmpfs file descriptor exclusively into explicitly allowlisted binaries (`git`, `gh`, `docker`, `psql`, `ssh`, etc.) with streaming stdout/stderr multi-encoding redaction — explicitly refusing arbitrary code interpreters unless overridden by an explicit human operator outside agent mode.
-- **Blind Browser Fill (`browser_fill_credential`)**: Delegates an origin-bound signed `agent/fill` grant to `oriel-desktop` → `oriel-nm-host` → `oriel-extension` (`fill-and-submit` policy, visible agent-fill indicator).
-- **Capability Policy, Human-in-the-Loop (HITL) Approval & Audit**: Hybrid `Ed25519 + ML-DSA-65` agent identities, scoped TTL/rate-limited grants, desktop approval prompts on first use or sensitive items, real-time Grant Revocation List checks, and hash-chained audit logs synced to `oriel-server`.
+**One blind agent protocol, multiple holder modes.** On the agent's side (`oriel`), every tool and LLM stays 100% blind: it only ever sees opaque placeholders, a local HTTP/HTTPS proxy, an SSH signing socket, and a programmatic browser-fill helper. The real secrets live exclusively in **`oriel-holder`**, which runs in whichever mode fits the user's threat model and machine:
 
-**Out of scope / deferred:** Defending against an agent granted unrestricted arbitrary-JS DOM access inside the same browser tab after fill (documented threat boundary with `fill-and-submit` mitigation) or arbitrary OS kernel root compromise on the host machine.
+- **Mode 1 — Device & Phone Holder (Zero-Trust Agent Host, zero always-on PC):**
+  - `oriel-desktop` handles requests when the user's computer is awake (~20 ms).
+  - When desktop is asleep, **`oriel-mobile-android` acts as a built-in fallback holder** over an opt-in encrypted **Direct WebSocket** (`specialUse` foreground service — **zero Firebase, zero extra companion apps**, no 6h `dataSync` cap; UnifiedPush optional). It handles SSH signing, pre-approved HTTPS requests, biometric approval prompts, and **burn-after-use short-lived token minting** (GitHub App / OAuth2 / auto-revoke on run end).
+- **Mode 2 — Cross-Platform Local Isolated Broker (`oriel-broker`, zero extra device, 24/7):**
+  - For users who isolate agents away from host root (non-`sudo` Linux user, unprivileged LXC/Bubblewrap/Docker, macOS non-admin/VM, Windows non-Admin/AppContainer/WSL2), the exact same `oriel-holder` engine runs locally as a locked-down system service (`oriel-vault` / `_oriel` / `NT SERVICE\OrielBroker`) verified by kernel caller identity (`SO_PEERCRED` / `LOCAL_PEERCRED` / Windows Named Pipe SID), holding **only** an agent-shared sub-vault.
+  - `oriel doctor` audits the host and transparently reports **Kernel-Isolated** vs **CoT-Blind Only** (warning loudly if the agent has `sudo`, `docker`, `lxd`, Admin, or same-UID access).
+- **Mode 3 — Optional Dedicated / Air-Gapped / Enclave Holder:**
+  - The same headless `oriel-holder` binary can also run on a dedicated isolated box (e.g., Pi Zero, separate isolated VPS, or AMD SEV-SNP enclave) for 24/7 airplane-mode uptime even with `sudo` agents.
+- **Blind Client (`oriel` on Linux, macOS, Windows):**
+  - Paired once by comparing five words. `oriel run -- <anything>` gives any program placeholders, a private proxy, and an SSH agent socket (Unix socket or Windows Named Pipe).
+  - Programmatic browser sign-in via both paired extension `agent/fill` and an isolated **CDP Blind-Fill Helper** (low-level key dispatch, origin verification, `HTMLInputElement.value` shield, CDP `Network` lock during login — password never enters LLM context).
+- **Relay in `oriel-server`:** Connects agents and holders without open ports; sees only Noise ciphertext.
+- **BREAKING:** `blind_exec` and every path that resolves a secret inside `oriel-agent` are removed. Nothing uses them yet.
+
+Target repositories: `oriel-agent`, `oriel-core`, `oriel-server`, `oriel-desktop`, `oriel-mobile-android`, `oriel-extension`. Owners: Backend Master (`antigravity/gemini-4-neon`) for core, server, holder engine, broker, CLI and MCP; Frontend Master (`claudeAgent/claude-opus-5-6`) for desktop UI/bridge, Android fallback holder/UI, and browser fill; Worker (`pi/fireworks/accounts/fireworks/models/deepseek-v4p1-flash-1214`) for bounded modules and tests. Priority phase 7.
+
+**Execution phases of this change:**
+1. Release 1: Desktop holder + blind relay + `oriel link`/`run`/`mcp` over HTTPS (Linux/macOS/Windows).
+2. Release 2: SSH signing at the holder + **Android Phone Fallback Holder** (zero-Firebase Direct WebSocket `specialUse` FGS, biometric approval, multi-holder failover).
+3. Release 3: **Cross-Platform Local Isolated Broker (`oriel-broker`)** + `oriel doctor` privilege audit + headless/container/enclave holder.
+4. Release 4: Agent-created logins, captured tokens, and **burn-after-use short-lived token minting** (GitHub App / OAuth2 / auto-revoke).
+5. Release 5: Paired browser `agent/fill` + **Programmatic CDP Blind-Fill Helper**.
+
+**Out of scope:** databases and other non-HTTPS/SSH wire protocols, AWS SigV4 request signing, passkeys for agents, organizations, iOS silent background holder (iOS supports interactive approval only), and swapping passwords inside arbitrary HTTP request bodies on the wire (see design.md, decision 3 & 9).
 
 ## Capabilities
 
 ### New Capabilities
-- `opaque-handles-and-blind-generation`: Opaque `pk_ref:<ulid>` secret handles, metadata-only search, and blind password/token/SSH-key generation stored directly in the vault.
-- `blind-http-proxy-and-redactor`: Domain-bound blind HTTP execution with placeholder injection, DNS-pinned SSRF/redirect defense, and streaming multi-encoding response redaction.
-- `blind-exec-and-browser-fill`: Allowlisted blind subprocess runner (env/memfd injection + stdout/stderr redaction) and blind browser fill bridge (`agent/fill`).
-- `capability-policy-hitl-and-audit`: Official `rmcp` MCP server (`stdio`/`streamable-http`), `oriel` CLI, hybrid agent identities, scoped grants, desktop HITL approval, revocation, and audit trail.
+- `agent-link-and-relay`: pairing an agent's machine, the encrypted channel, the relay, multi-mode holder selection (desktop, phone fallback, local isolated broker), and what a paired machine can never ask for.
+- `secret-use-at-the-holder`: placeholders, where a secret may go, the request made by the holder, response scrubbing, streaming, and burn-after-use short-lived token minting.
+- `agent-approval-and-limits`: approval, limits, locking, stopping, phone fallback execution/notifications, and the audit record.
+- `agent-tools-and-setup`: `oriel run`, project setup, `oriel doctor` privilege audit, cross-platform IPC (Linux/macOS/Windows), MCP tools, and errors an agent can act on.
+- `ssh-signing-for-agents`: signing at the holder (Unix socket + Windows OpenSSH named pipe).
+- `agent-created-logins`: creating logins and storing tokens that an API returns.
+- `agent-browser-sign-in`: signing in through a paired browser (`agent/fill`) or an isolated programmatic CDP blind-fill helper.
 
 ### Modified Capabilities
 
+None. The approval screens of `p5-desktop-app-gpui` section 7 are built here.
+
 ## Impact
 
-- Target repository: **`oriel-agent`** (new independent Rust repository).
-- Consumes `oriel-core` (`oriel-domain`, `oriel-ipc-proto`, `oriel-store`), `oriel-desktop` IPC, `oriel-extension` `agent/fill` hook, and `oriel-server` `/api/v1/agents/*` scaffolding.
-- Developed strictly as the final priority phase (Phase 7) once core, server, extension, desktop, and mobile are operational.
+- `oriel-core`: new `oriel-agent-proto` crate; `AgentGrant` gains access level and position; one grant type instead of two; known-services catalog + token-minting metadata.
+- `oriel-server`: relay endpoint and rendezvous for pairing + opaque wake-up hooks. No change to what it can read.
+- `oriel-desktop`: `oriel-holder` crate (reusable across desktop, Android UniFFI/FFI, and `oriel-broker`), approval window, Agents page.
+- `oriel-mobile-android`: opt-in Direct WebSocket fallback holder (`specialUse` FGS, zero Firebase, zero extra apps), biometric approval, Agents page, optional UnifiedPush.
+- `oriel-agent`: most of the 0.1 code is replaced; adds `oriel broker` (`oriel-broker`), `oriel doctor`, cross-platform proxy/SSH/CDP blind-fill client.

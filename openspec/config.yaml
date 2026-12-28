@@ -12,7 +12,7 @@ context: |
     - oriel-desktop (Rust + pinned GPUI + oriel-ui wrapper + gpui-component + oriel-nm-host + SSH agent + Quick Launcher)
     - oriel-mobile-android (Kotlin + Jetpack Compose + UniFFI oriel-core-android + AutofillService + CredentialProviderService)
     - oriel-apple (Swift + SwiftUI + OrielCore.xcframework; iOS app, iOS/macOS Credential Provider, Safari Web Extension wrapper)
-    - oriel-agent (Rust CLI + rmcp MCP server: zero-exposure blind secret handles, blind HTTP proxy, blind exec, blind browser fill)
+    - oriel-agent (Rust CLI + rmcp MCP server: agents use logins through placeholders; the holder on the user's device makes the request)
 
   Multi-agent workflow ownership:
     - Backend Master: antigravity/gemini-4-neon (owns oriel-core, oriel-server, oriel-agent core)
@@ -24,7 +24,7 @@ context: |
     - Zero-knowledge server: master password, raw user key, and plaintext vault data never touch the server.
     - Hybrid Post-Quantum cryptography everywhere: X-Wing (X25519 + ML-KEM-768), ML-DSA-65 + Ed25519, OPAQUE + ML-KEM-768, Argon2id, XChaCha20-Poly1305.
     - Browser autofill requires explicit user gesture (no autofill-on-page-load by default) and targets (tabId, frameId, documentId) with origin re-verification.
-    - AI agents NEVER see plaintext secrets; all agent operations use opaque handles (`pk_ref:*`) and blind execution proxies.
+    - AI agents NEVER see plaintext secrets; no secret reaches the machine of an agent; the holder on the user's device makes the request.
 
 rules:
   proposal:
