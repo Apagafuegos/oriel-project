@@ -42,5 +42,5 @@
 
 ## 5. Browser Sign-In (Paired Extension + Programmatic CDP Blind-Fill)
 
-- [ ] 5.1 [FRONTEND] Connect `agent/fill` from `oriel` through the holder to `oriel-extension`, with the honest prompt. Verify: end-to-end test with Chromium for sign-in, wrong origin, stop, and locked vault. *(Extension half + v2 `AgentGrant` WASM + 13-language honest prompt + 16/16 Chromium E2E tests shipped in `oriel-extension` PR #46; remaining step is routing `ToHolder::BrowserFill` in `oriel-desktop` to `agent/fill`.)*
+- [x] 5.1 [FRONTEND] Connect `agent/fill` from `oriel` through the holder to `oriel-extension`, with the honest prompt. Verify: end-to-end test with Chromium for sign-in, wrong origin, stop, and locked vault. *(Extension half + v2 `AgentGrant` WASM + 13-language honest prompt + 16/16 Chromium E2E tests in `oriel-extension` PR #46; `ToHolder::BrowserFill` -> `Bridge::agent_fill` with signed `ReadWrite` v2 grant wired in `oriel-desktop` PR #11.)*
 - [x] 5.2 [BACKEND] Programmatic CDP Blind-Fill Helper (`oriel-agent::cdp_fill`): origin check (including public-suffix wildcard block), `Network.*`/`Fetch.*`/`Runtime.*`/`Log.*`/`Console.*`/`Accessibility.*` lock during login, CDP `Input.dispatchKeyEvent`, `e.isTrusted` + non-configurable `HTMLInputElement.prototype.value` readback shield. Verify: `cargo test --lib cdp_fill`.
